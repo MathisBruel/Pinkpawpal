@@ -19,7 +19,8 @@ if [ -n "$($compose ps -q --status running app)" ]; then
 fi
 
 echo "APP_IMAGE=$image" > .image.env
-if ! $start; then
+# Base vide (première installation) : le contenu est créé avant d’ouvrir le site.
+if ! { sh deploy/content.sh --si-vide && $start; }; then
   $compose logs --tail 80 app || true
   if [ -f .image.previous.env ]; then
     echo "Échec : retour à la version précédente."

@@ -295,15 +295,20 @@ location / {
    gh variable set DEPLOY_ENABLED --body true               # active les déploiements
    gh workflow run pipeline.yml --ref main
    ```
-4. **Contenu** du poste local (une seule fois, remplace tout) :
-   ```bash
-   mkdir -p backups/local
-   docker compose exec -T postgres pg_dump -U pinkpawpal -Fc pinkpawpal > backups/local/site.dump
-   tar -czf backups/local/media.tar.gz media
-   ssh utilisateur@serveur mkdir -p /opt/pinkpawpal/backups
-   scp -r backups/local utilisateur@serveur:/opt/pinkpawpal/backups/
-   ssh -t utilisateur@serveur sh /opt/pinkpawpal/deploy/restore.sh backups/local
-   ```
+
+Au premier déploiement, la base est vide : le serveur crée lui-même le contenu (images et prix lus sur
+PrestaShop, textes et traductions du code) et le compte administrateur (`ADMIN_EMAIL`, `ADMIN_PASSWORD`),
+avant d’ouvrir le site. Français et anglais sont en ligne ; les autres langues attendent leur validation.
+
+### Workflow « Serveur » (à lancer à la main)
+
+GitHub → Actions → Serveur → Run workflow :
+
+- **Contenu → REMPLACER** : réécrit sur le serveur les textes de `src/seed`. Les textes de ces contenus
+  modifiés dans le back-office en ligne sont perdus (une sauvegarde est faite avant). Une langue déjà en
+  ligne le reste.
+- **Apache** : écrit les deux sites Apache selon les domaines de `.env.production`, avec les certificats
+  existants. `sh deploy/apache.sh --afficher` les montre sans rien installer. Il faut `sudo` sans mot de passe.
 
 Ensuite, chaque fusion dans `main` met le site à jour. Pour changer un domaine ou un réglage : modifier
 `.env.production` sur le serveur, puis relancer la pipeline. Ne pas changer

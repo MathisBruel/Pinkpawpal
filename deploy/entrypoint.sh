@@ -4,6 +4,7 @@ set -e
 
 echo "[1/3] Migrations de la base"
 npx payload migrate
+npx tsx scripts/ensure-admin.ts
 
 # Les pages ne sont générées qu’une fois par conteneur ; ensuite, chaque publication les met à jour.
 if [ ! -f .next/.pages-generees ]; then

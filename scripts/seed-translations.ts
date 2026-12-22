@@ -3,6 +3,7 @@
  *
  *   npm run seed:translations -- --locale=en                    → statut « Pré-traduit (à relire) »
  *   npm run seed:translations -- --locale=en --status=validated → statut « Validé » (en ligne)
+ *   npm run seed:translations -- --locale=en --status=keep      → garde le statut actuel de la langue
  *
  * Ne touche pas au français ni aux champs communs (prix, relations, images).
  */
@@ -25,7 +26,8 @@ const translations: Record<string, Translation> = { en, it, es, de }
 
 const arg = (name: string) => process.argv.find((a) => a.startsWith(`--${name}=`))?.split('=')[1]
 const localeArg = arg('locale') as Exclude<Locale, 'fr'> | undefined
-const status = arg('status') === 'validated' ? 'validated' : 'machine'
+// « keep » : une langue déjà en ligne le reste (voir main).
+let status: 'validated' | 'machine' = arg('status') === 'validated' ? 'validated' : 'machine'
 const context = { disableRevalidate: true, skipSlugRedirects: true }
 
 let payload: Payload
@@ -48,6 +50,10 @@ async function main() {
   const L = tr.locale
   payload = await getPayload({ config })
   const log = (m: string) => payload.logger.info(`[${L}] ${m}`)
+  if (arg('status') === 'keep') {
+    const home = await p().find({ collection: 'pages', where: { pageType: { equals: 'home' } }, limit: 1, depth: 0, locale: L })
+    if (home.docs[0]?.translationStatus === 'validated') status = 'validated'
+  }
 
   // ── Familles et catégories ──────────────────────────────────────────────
   for (const f of families) {

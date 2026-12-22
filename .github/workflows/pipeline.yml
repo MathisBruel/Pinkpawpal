@@ -121,27 +121,14 @@ jobs:
       DEPLOY_PATH: ${{ secrets.DEPLOY_PATH || '/opt/pinkpawpal' }}
     steps:
       - uses: actions/checkout@v7
-      - name: Connexion SSH
-        env:
-          KEY: ${{ secrets.SSH_PRIVATE_KEY }}
-          KNOWN_HOSTS: ${{ secrets.SSH_KNOWN_HOSTS }}
-          HOST: ${{ secrets.SSH_HOST }}
-          PORT: ${{ secrets.SSH_PORT }}
-          REMOTE_USER: ${{ secrets.SSH_USER }}
-        run: |
-          umask 077
-          mkdir -p ~/.ssh
-          printf '%s\n' "$KEY" > ~/.ssh/deploy
-          printf '%s\n' "$KNOWN_HOSTS" > ~/.ssh/known_hosts
-          printf 'Host vps\n  HostName %s\n  Port %s\n  User %s\n  IdentityFile ~/.ssh/deploy\n  IdentitiesOnly yes\n  StrictHostKeyChecking yes\n  ServerAliveInterval 30\n' \
-            "$HOST" "${PORT:-22}" "$REMOTE_USER" > ~/.ssh/config
-          ssh-keygen -y -P '' -f ~/.ssh/deploy > /dev/null || { echo "::error::SSH_PRIVATE_KEY illisible : clé incomplète, ou protégée par une phrase secrète"; exit 1; }
-          ssh -o BatchMode=yes vps "docker info > /dev/null" || { echo "::error::Connexion SSH refusée, ou utilisateur sans accès à Docker (détail ci-dessus)"; exit 1; }
-      # .env.production est créé à la main sur le serveur : la pipeline ne le lit pas et n’y touche pas.
-      - name: Envoi de la configuration
-        run: |
-          ssh vps "test -f '$DEPLOY_PATH/.env.production'" || { echo "::error::Fichier .env.production absent du dossier d’installation sur le serveur"; exit 1; }
-          tar -cf - docker-compose.prod.yml deploy | ssh vps "tar -xf - -C '$DEPLOY_PATH'"
+      - uses: ./.github/actions/ssh
+        with:
+          key: ${{ secrets.SSH_PRIVATE_KEY }}
+          known_hosts: ${{ secrets.SSH_KNOWN_HOSTS }}
+          host: ${{ secrets.SSH_HOST }}
+          port: ${{ secrets.SSH_PORT }}
+          user: ${{ secrets.SSH_USER }}
+          path: ${{ env.DEPLOY_PATH }}
       - name: Téléchargement de l’image
         env:
           TOKEN: ${{ secrets.GITHUB_TOKEN }}

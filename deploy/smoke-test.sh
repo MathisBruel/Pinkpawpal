@@ -13,6 +13,8 @@ SITE_ALIASES=www.site.localhost, autre.localhost
 DOMAINS_IT=it.localhost
 SITE_ENV=staging
 PREVIEW_PASSWORD=essai
+ADMIN_EMAIL=essai@example.com
+ADMIN_PASSWORD=essai-mot-de-passe
 PAYLOAD_SECRET=essai-secret
 POSTGRES_PASSWORD=essaipostgres
 MATOMO_DB_PASSWORD=essaimatomo
@@ -36,6 +38,7 @@ expect "accueil français" "$(status -u preprod:essai $site/fr/)" "200 "
 expect "non indexable" "$(curl -s $site/robots.txt | grep -c '^Disallow: /$')" "1"
 curl -s -u preprod:essai $site/fr/ | grep -q 'rel="canonical" href="https://site.localhost/fr/"' || fail "domaine de la canonique"
 expect "image" "$(status $site/api/media/file/pinkpawpal-logo.png)" "200 "
+expect "compte administrateur déjà créé" "$(curl -s $site/api/users/init/)" '{"initialized":true}'
 expect "alias" "$(status -H 'Host: autre.localhost' $site/fr/produits/)" "301 https://site.localhost/fr/produits/"
 expect "domaine italien" "$(status -H 'Host: it.localhost' $site/)" "301 https://site.localhost/it/"
 expect "Matomo" "$(status http://127.0.0.1:3011/ | cut -c1-3)" "200"
