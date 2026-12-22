@@ -1,0 +1,174 @@
+{
+ "v": 3,
+ "createdOnFiles": {
+  "v": 1,
+  "at": "2026-12-20T21:10:00Z"
+ },
+ "title": "PinkPawPal France – Site vitrine SEO",
+ "launch": {
+  "view": "canvas"
+ },
+ "pages": [],
+ "boards": {
+  "Main.dc.html": {
+   "x": 0,
+   "y": 0,
+   "w": 1440,
+   "h": 4400,
+   "title": "01 · Accueil",
+   "expand": "fill",
+   "is_interactive": true
+  },
+  "Catalogue.dc.html": {
+   "x": 1520,
+   "y": 0,
+   "w": 1440,
+   "h": 5550,
+   "title": "02 · Catalogue produits",
+   "expand": "fill",
+   "is_interactive": true
+  },
+  "Produit.dc.html": {
+   "x": 3040,
+   "y": 0,
+   "w": 1440,
+   "h": 3600,
+   "title": "03 · Fiche produit",
+   "expand": "fill",
+   "is_interactive": true
+  },
+  "Routines.dc.html": {
+   "x": 4560,
+   "y": 0,
+   "w": 1440,
+   "h": 2420,
+   "title": "04 · Trouver une solution",
+   "expand": "fill",
+   "is_interactive": true
+  },
+  "Blog.dc.html": {
+   "x": 6080,
+   "y": 0,
+   "w": 1440,
+   "h": 1900,
+   "title": "05 · Conseils",
+   "expand": "fill",
+   "is_interactive": true
+  },
+  "Article.dc.html": {
+   "x": 0,
+   "y": 5950,
+   "w": 1440,
+   "h": 2360,
+   "title": "06 · Article de blog",
+   "expand": "fill",
+   "is_interactive": true
+  },
+  "Professionnels.dc.html": {
+   "x": 1520,
+   "y": 5950,
+   "w": 1440,
+   "h": 2050,
+   "title": "07 · Professionnels / Revendeurs",
+   "expand": "fill",
+   "is_interactive": true
+  },
+  "APropos.dc.html": {
+   "x": 3040,
+   "y": 5950,
+   "w": 1440,
+   "h": 1870,
+   "title": "08 · Qui sommes-nous",
+   "expand": "fill",
+   "is_interactive": true
+  },
+  "FAQ.dc.html": {
+   "x": 4560,
+   "y": 5950,
+   "w": 1440,
+   "h": 2300,
+   "title": "09 · FAQ",
+   "expand": "fill",
+   "is_interactive": true
+  },
+  "Contact.dc.html": {
+   "x": 6080,
+   "y": 5950,
+   "w": 1440,
+   "h": 1370,
+   "title": "10 · Contact",
+   "expand": "fill",
+   "is_interactive": true
+  },
+  "Header.dc.html": {
+   "x": 0,
+   "y": 8710,
+   "w": 1440,
+   "h": 130,
+   "title": "Composant · En-tête (FR EN IT ES DE)",
+   "is_interactive": true
+  },
+  "Footer.dc.html": {
+   "x": 1520,
+   "y": 8710,
+   "w": 1440,
+   "h": 420,
+   "title": "Composant · Pied de page"
+  },
+  "Strategie.dc.html": {
+   "x": 3040,
+   "y": 8710,
+   "w": 1440,
+   "h": 1720,
+   "title": "Plan SEO · AEO · GEO",
+   "expand": "fill"
+  }
+ },
+ "order": [
+  "Main.dc.html",
+  "Catalogue.dc.html",
+  "Produit.dc.html",
+  "Routines.dc.html",
+  "Blog.dc.html",
+  "Article.dc.html",
+  "Professionnels.dc.html",
+  "APropos.dc.html",
+  "FAQ.dc.html",
+  "Contact.dc.html",
+  "Header.dc.html",
+  "Footer.dc.html",
+  "Strategie.dc.html"
+ ],
+ "notes": {
+  "t1": {
+   "x": 0,
+   "y": -320,
+   "text": "PinkPawPal France — pages principales",
+   "kind": "title1",
+   "maxW": 7520
+  },
+  "t2": {
+   "x": 0,
+   "y": 5650,
+   "text": "Contenu, B2B & pages de service",
+   "kind": "title1",
+   "maxW": 7520
+  },
+  "t3": {
+   "x": 0,
+   "y": 8410,
+   "text": "Composants & stratégie",
+   "kind": "title1",
+   "maxW": 4480
+  },
+  "col": {
+   "x": 4560,
+   "y": 8710,
+   "w": 460,
+   "fill": "orange",
+   "size": "s",
+   "text": "Charte relevée sur les deux sites\nPet Beauty Store : bleu marine #003A57, rose #DE6C90 (logo), turquoise #1F8E92 → #17767C (boutons), police Poppins\nPinkPawPal : or #A27224, crème #FFF8F1\nVersion « guide pratique » : angles droits, boutons bleu marine, langues par drapeaux"
+  }
+ },
+ "designSystems": []
+}

@@ -1,41 +1,29 @@
-import { test, expect, Page } from '@playwright/test'
+import { execFileSync } from 'node:child_process'
+import { randomBytes } from 'node:crypto'
+import { expect, test } from '@playwright/test'
 import { login } from '../helpers/login'
-import { seedTestUser, cleanupTestUser, testUser } from '../helpers/seedUser'
 
-test.describe('Admin Panel', () => {
-  let page: Page
-
-  test.beforeAll(async ({ browser }, testInfo) => {
-    await seedTestUser()
-
-    const context = await browser.newContext()
-    page = await context.newPage()
-
-    await login({ page, user: testUser })
+const testUser = { email: 'test-e2e@example.com', password: randomBytes(18).toString('hex') }
+const account = (...args: string[]) =>
+  execFileSync(process.execPath, ['--import=tsx/esm', 'tests/helpers/testUser.ts', ...args], {
+    env: { ...process.env, NODE_OPTIONS: '--no-deprecation', PAYLOAD_DISABLE_AUTORUN: 'true' },
+    timeout: 60_000,
   })
 
-  test.afterAll(async () => {
-    await cleanupTestUser()
-  })
+test.beforeAll(() => {
+  test.setTimeout(70_000)
+  account('create', testUser.email, testUser.password)
+})
+test.afterAll(() => {
+  account('delete', testUser.email)
+})
 
-  test('can navigate to dashboard', async () => {
-    await page.goto('http://localhost:3000/admin')
-    await expect(page).toHaveURL('http://localhost:3000/admin')
-    const dashboardArtifact = page.locator('span[title="Dashboard"]').first()
-    await expect(dashboardArtifact).toBeVisible()
-  })
-
-  test('can navigate to list view', async () => {
-    await page.goto('http://localhost:3000/admin/collections/users')
-    await expect(page).toHaveURL('http://localhost:3000/admin/collections/users')
-    const listViewArtifact = page.locator('h1', { hasText: 'Users' }).first()
-    await expect(listViewArtifact).toBeVisible()
-  })
-
-  test('can navigate to edit view', async () => {
-    await page.goto('http://localhost:3000/admin/collections/users/create')
-    await expect(page).toHaveURL(/\/admin\/collections\/users\/[a-zA-Z0-9-_]+/)
-    const editViewArtifact = page.locator('input[name="email"]')
-    await expect(editViewArtifact).toBeVisible()
-  })
+test('le back-office s’ouvre et liste les produits', async ({ page }) => {
+  test.setTimeout(60_000)
+  await login({ page, user: testUser })
+  await page.goto('/admin/collections/products/')
+  await expect(page.locator('h1').first()).toContainText('Produits')
+  await expect(page.locator('table tbody tr').first()).toBeVisible()
+  await page.locator('table tbody tr a').first().click()
+  await expect(page.locator('#field-name')).not.toHaveValue('')
 })

@@ -48,3 +48,13 @@ node_modules/
 /playwright-report/
 /blob-report/
 /playwright/.cache/
+
+# Cache de l’import des images
+/import-cache
+
+# Production
+/backups
+.env.production
+.env.deploy
+.image.previous.env
+.image.env

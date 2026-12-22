@@ -67,35 +67,81 @@ export interface Config {
   };
   blocks: {};
   collections: {
-    users: User;
+    pages: Page;
+    products: Product;
+    problems: Problem;
+    articles: Article;
+    faqs: Faq;
     media: Media;
+    'article-categories': ArticleCategory;
+    authors: Author;
+    'product-families': ProductFamily;
+    users: User;
+    redirects: Redirect;
     'payload-kv': PayloadKv;
+    'payload-jobs': PayloadJob;
     'payload-locked-documents': PayloadLockedDocument;
     'payload-preferences': PayloadPreference;
     'payload-migrations': PayloadMigration;
   };
   collectionsJoins: {};
   collectionsSelect: {
-    users: UsersSelect<false> | UsersSelect<true>;
+    pages: PagesSelect<false> | PagesSelect<true>;
+    products: ProductsSelect<false> | ProductsSelect<true>;
+    problems: ProblemsSelect<false> | ProblemsSelect<true>;
+    articles: ArticlesSelect<false> | ArticlesSelect<true>;
+    faqs: FaqsSelect<false> | FaqsSelect<true>;
     media: MediaSelect<false> | MediaSelect<true>;
+    'article-categories': ArticleCategoriesSelect<false> | ArticleCategoriesSelect<true>;
+    authors: AuthorsSelect<false> | AuthorsSelect<true>;
+    'product-families': ProductFamiliesSelect<false> | ProductFamiliesSelect<true>;
+    users: UsersSelect<false> | UsersSelect<true>;
+    redirects: RedirectsSelect<false> | RedirectsSelect<true>;
     'payload-kv': PayloadKvSelect<false> | PayloadKvSelect<true>;
+    'payload-jobs': PayloadJobsSelect<false> | PayloadJobsSelect<true>;
     'payload-locked-documents': PayloadLockedDocumentsSelect<false> | PayloadLockedDocumentsSelect<true>;
     'payload-preferences': PayloadPreferencesSelect<false> | PayloadPreferencesSelect<true>;
     'payload-migrations': PayloadMigrationsSelect<false> | PayloadMigrationsSelect<true>;
   };
   db: {
-    defaultIDType: string;
+    defaultIDType: number;
   };
-  fallbackLocale: null;
-  globals: {};
-  globalsSelect: {};
-  locale: null;
+  fallbackLocale:
+    | ('false' | 'none' | 'null')
+    | false
+    | null
+    | ('fr' | 'en' | 'it' | 'es' | 'de')
+    | ('fr' | 'en' | 'it' | 'es' | 'de')[];
+  globals: {
+    'brand-identity': BrandIdentity;
+    'site-settings': SiteSetting;
+    navigation: Navigation;
+    'ui-strings': UiString;
+    'seo-defaults': SeoDefault;
+    'payload-jobs-stats': PayloadJobsStat;
+  };
+  globalsSelect: {
+    'brand-identity': BrandIdentitySelect<false> | BrandIdentitySelect<true>;
+    'site-settings': SiteSettingsSelect<false> | SiteSettingsSelect<true>;
+    navigation: NavigationSelect<false> | NavigationSelect<true>;
+    'ui-strings': UiStringsSelect<false> | UiStringsSelect<true>;
+    'seo-defaults': SeoDefaultsSelect<false> | SeoDefaultsSelect<true>;
+    'payload-jobs-stats': PayloadJobsStatsSelect<false> | PayloadJobsStatsSelect<true>;
+  };
+  locale: 'fr' | 'en' | 'it' | 'es' | 'de';
   widgets: {
     collections: CollectionsWidget;
   };
   user: User;
   jobs: {
-    tasks: unknown;
+    tasks: {
+      syncPrices: TaskSyncPrices;
+      schedulePublish: TaskSchedulePublish;
+      inline: {
+        input: unknown;
+        output: unknown;
+      };
+    };
     workflows: unknown;
   };
 }
@@ -119,10 +165,1079 @@ export interface UserAuthOperations {
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "pages".
+ */
+export interface Page {
+  id: number;
+  /**
+   * Nom de la page (fil d’Ariane, menus, titre SEO par défaut).
+   */
+  title?: string | null;
+  /**
+   * Réponse directe à la question du titre, 40 à 60 mots, compréhensible hors contexte. Obligatoire pour publier une langue validée.
+   */
+  enBref?: string | null;
+  layout?:
+    | (
+        | {
+            /**
+             * Un seul H1 par page : le hero doit être le premier bloc.
+             */
+            title: string;
+            text?: string | null;
+            image?: (number | null) | Media;
+            /**
+             * Le premier est le bouton principal, le second un lien secondaire.
+             */
+            links?:
+              | {
+                  link: {
+                    type?: ('internal' | 'custom') | null;
+                    reference?:
+                      | ({
+                          relationTo: 'pages';
+                          value: number | Page;
+                        } | null)
+                      | ({
+                          relationTo: 'problems';
+                          value: number | Problem;
+                        } | null)
+                      | ({
+                          relationTo: 'products';
+                          value: number | Product;
+                        } | null)
+                      | ({
+                          relationTo: 'articles';
+                          value: number | Article;
+                        } | null)
+                      | ({
+                          relationTo: 'article-categories';
+                          value: number | ArticleCategory;
+                        } | null);
+                    url?: string | null;
+                    label: string;
+                  };
+                  id?: string | null;
+                }[]
+              | null;
+            id?: string | null;
+            blockName?: string | null;
+            blockType: 'hero';
+          }
+        | {
+            heading?: string | null;
+            intro?: string | null;
+            problems?: (number | Problem)[] | null;
+            id?: string | null;
+            blockName?: string | null;
+            blockType: 'problemGrid';
+          }
+        | {
+            heading?: string | null;
+            intro?: string | null;
+            products?: (number | Product)[] | null;
+            groupByFamily?: boolean | null;
+            link?:
+              | {
+                  link: {
+                    type?: ('internal' | 'custom') | null;
+                    reference?:
+                      | ({
+                          relationTo: 'pages';
+                          value: number | Page;
+                        } | null)
+                      | ({
+                          relationTo: 'problems';
+                          value: number | Problem;
+                        } | null)
+                      | ({
+                          relationTo: 'products';
+                          value: number | Product;
+                        } | null)
+                      | ({
+                          relationTo: 'articles';
+                          value: number | Article;
+                        } | null)
+                      | ({
+                          relationTo: 'article-categories';
+                          value: number | ArticleCategory;
+                        } | null);
+                    url?: string | null;
+                    label: string;
+                  };
+                  id?: string | null;
+                }[]
+              | null;
+            id?: string | null;
+            blockName?: string | null;
+            blockType: 'productGrid';
+          }
+        | {
+            heading?: string | null;
+            intro?: string | null;
+            style?: ('cards' | 'list') | null;
+            items: {
+              title: string;
+              text?: string | null;
+              id?: string | null;
+            }[];
+            id?: string | null;
+            blockName?: string | null;
+            blockType: 'steps';
+          }
+        | {
+            heading?: string | null;
+            items: {
+              icon:
+                | 'truck'
+                | 'shield'
+                | 'tag'
+                | 'chat'
+                | 'box'
+                | 'paw'
+                | 'eye'
+                | 'drop'
+                | 'comb'
+                | 'skin'
+                | 'ear'
+                | 'spark'
+                | 'trophy';
+              title: string;
+              text?: string | null;
+              id?: string | null;
+            }[];
+            id?: string | null;
+            blockName?: string | null;
+            blockType: 'features';
+          }
+        | {
+            heading?: string | null;
+            columns: {
+              image?: (number | null) | Media;
+              title?: string | null;
+              text: string;
+              link?:
+                | {
+                    link: {
+                      type?: ('internal' | 'custom') | null;
+                      reference?:
+                        | ({
+                            relationTo: 'pages';
+                            value: number | Page;
+                          } | null)
+                        | ({
+                            relationTo: 'problems';
+                            value: number | Problem;
+                          } | null)
+                        | ({
+                            relationTo: 'products';
+                            value: number | Product;
+                          } | null)
+                        | ({
+                            relationTo: 'articles';
+                            value: number | Article;
+                          } | null)
+                        | ({
+                            relationTo: 'article-categories';
+                            value: number | ArticleCategory;
+                          } | null);
+                      url?: string | null;
+                      label: string;
+                    };
+                    id?: string | null;
+                  }[]
+                | null;
+              id?: string | null;
+            }[];
+            link?:
+              | {
+                  link: {
+                    type?: ('internal' | 'custom') | null;
+                    reference?:
+                      | ({
+                          relationTo: 'pages';
+                          value: number | Page;
+                        } | null)
+                      | ({
+                          relationTo: 'problems';
+                          value: number | Problem;
+                        } | null)
+                      | ({
+                          relationTo: 'products';
+                          value: number | Product;
+                        } | null)
+                      | ({
+                          relationTo: 'articles';
+                          value: number | Article;
+                        } | null)
+                      | ({
+                          relationTo: 'article-categories';
+                          value: number | ArticleCategory;
+                        } | null);
+                    url?: string | null;
+                    label: string;
+                  };
+                  id?: string | null;
+                }[]
+              | null;
+            id?: string | null;
+            blockName?: string | null;
+            blockType: 'duo';
+          }
+        | {
+            heading?: string | null;
+            source?: ('selected' | 'all') | null;
+            faqs?: (number | Faq)[] | null;
+            link?:
+              | {
+                  link: {
+                    type?: ('internal' | 'custom') | null;
+                    reference?:
+                      | ({
+                          relationTo: 'pages';
+                          value: number | Page;
+                        } | null)
+                      | ({
+                          relationTo: 'problems';
+                          value: number | Problem;
+                        } | null)
+                      | ({
+                          relationTo: 'products';
+                          value: number | Product;
+                        } | null)
+                      | ({
+                          relationTo: 'articles';
+                          value: number | Article;
+                        } | null)
+                      | ({
+                          relationTo: 'article-categories';
+                          value: number | ArticleCategory;
+                        } | null);
+                    url?: string | null;
+                    label: string;
+                  };
+                  id?: string | null;
+                }[]
+              | null;
+            id?: string | null;
+            blockName?: string | null;
+            blockType: 'faq';
+          }
+        | {
+            title: string;
+            text?: string | null;
+            tone?: ('navy' | 'cream') | null;
+            link?:
+              | {
+                  link: {
+                    type?: ('internal' | 'custom') | null;
+                    reference?:
+                      | ({
+                          relationTo: 'pages';
+                          value: number | Page;
+                        } | null)
+                      | ({
+                          relationTo: 'problems';
+                          value: number | Problem;
+                        } | null)
+                      | ({
+                          relationTo: 'products';
+                          value: number | Product;
+                        } | null)
+                      | ({
+                          relationTo: 'articles';
+                          value: number | Article;
+                        } | null)
+                      | ({
+                          relationTo: 'article-categories';
+                          value: number | ArticleCategory;
+                        } | null);
+                    url?: string | null;
+                    label: string;
+                  };
+                  id?: string | null;
+                }[]
+              | null;
+            id?: string | null;
+            blockName?: string | null;
+            blockType: 'callout';
+          }
+        | {
+            heading?: string | null;
+            /**
+             * Affirmation courte et autonome (GEO), affichée en début de section.
+             */
+            citable?: string | null;
+            content: {
+              root: {
+                type: string;
+                children: {
+                  type: any;
+                  version: number;
+                  [k: string]: unknown;
+                }[];
+                direction: ('ltr' | 'rtl') | null;
+                format: 'left' | 'start' | 'center' | 'right' | 'end' | 'justify' | '';
+                indent: number;
+                version: number;
+              };
+              [k: string]: unknown;
+            };
+            id?: string | null;
+            blockName?: string | null;
+            blockType: 'richText';
+          }
+        | {
+            heading?: string | null;
+            id?: string | null;
+            blockName?: string | null;
+            blockType: 'identity';
+          }
+        | {
+            heading?: string | null;
+            intro?: string | null;
+            /**
+             * Les adresses se règlent dans Réglages du site → Boutique et livraison.
+             */
+            target: 'contact' | 'pro';
+            /**
+             * Vide : texte commun par défaut.
+             */
+            buttonLabel?: string | null;
+            showContactCard?: boolean | null;
+            id?: string | null;
+            blockName?: string | null;
+            blockType: 'contactCta';
+          }
+        | {
+            heading?: string | null;
+            category?: (number | null) | ArticleCategory;
+            limit?: number | null;
+            id?: string | null;
+            blockName?: string | null;
+            blockType: 'articleList';
+          }
+        | {
+            /**
+             * Facultatif. Ex. « Pourquoi les taches de larmes apparaissent-elles ? »
+             */
+            heading?: string | null;
+            columns: {
+              label: string;
+              id?: string | null;
+            }[];
+            rows: {
+              cells: {
+                value: string;
+                id?: string | null;
+              }[];
+              id?: string | null;
+            }[];
+            id?: string | null;
+            blockName?: string | null;
+            blockType: 'table';
+          }
+      )[]
+    | null;
+  /**
+   * Partie de l’adresse propre à cette langue, en minuscules et sans accents. Rempli automatiquement depuis le titre. Si vous le modifiez après publication, une redirection 301 est créée automatiquement.
+   */
+  slug?: string | null;
+  meta?: {
+    /**
+     * 60 caractères maximum. Vide : titre de la page + gabarit des réglages SEO.
+     */
+    title?: string | null;
+    /**
+     * 155 caractères maximum. Vide : le texte « En bref » est utilisé.
+     */
+    description?: string | null;
+    /**
+     * Vide : image générée automatiquement.
+     */
+    image?: (number | null) | Media;
+    /**
+     * Laisser vide : la page est sa propre canonique (recommandé).
+     */
+    canonical?: string | null;
+    noindex?: boolean | null;
+  };
+  /**
+   * Accueil, Solutions, Produits et Conseils ont une adresse fixe ; le slug ne s’applique qu’aux pages standard.
+   */
+  pageType: 'home' | 'solutions' | 'products' | 'articles' | 'standard';
+  schemaType?: ('WebPage' | 'AboutPage' | 'ContactPage' | 'FAQPage' | 'CollectionPage') | null;
+  /**
+   * Facultatif. Souligne l’entrée de menu correspondante.
+   */
+  navKey?: string | null;
+  /**
+   * Seules les langues « Validé » sont publiées et déclarées en hreflang.
+   */
+  translationStatus?: ('todo' | 'machine' | 'validated') | null;
+  updatedAt: string;
+  createdAt: string;
+  _status?: ('draft' | 'published') | null;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "media".
+ */
+export interface Media {
+  id: number;
+  /**
+   * Décrit l’image pour les lecteurs d’écran et les moteurs, dans chaque langue.
+   */
+  alt: string;
+  credit?: string | null;
+  pbsImageId?: number | null;
+  /**
+   * Renseignée par le script d’import des images.
+   */
+  sourceUrl?: string | null;
+  updatedAt: string;
+  createdAt: string;
+  url?: string | null;
+  thumbnailURL?: string | null;
+  filename?: string | null;
+  mimeType?: string | null;
+  filesize?: number | null;
+  width?: number | null;
+  height?: number | null;
+  focalX?: number | null;
+  focalY?: number | null;
+  sizes?: {
+    avif400?: {
+      url?: string | null;
+      width?: number | null;
+      height?: number | null;
+      mimeType?: string | null;
+      filesize?: number | null;
+      filename?: string | null;
+    };
+    webp400?: {
+      url?: string | null;
+      width?: number | null;
+      height?: number | null;
+      mimeType?: string | null;
+      filesize?: number | null;
+      filename?: string | null;
+    };
+    jpg400?: {
+      url?: string | null;
+      width?: number | null;
+      height?: number | null;
+      mimeType?: string | null;
+      filesize?: number | null;
+      filename?: string | null;
+    };
+    avif800?: {
+      url?: string | null;
+      width?: number | null;
+      height?: number | null;
+      mimeType?: string | null;
+      filesize?: number | null;
+      filename?: string | null;
+    };
+    webp800?: {
+      url?: string | null;
+      width?: number | null;
+      height?: number | null;
+      mimeType?: string | null;
+      filesize?: number | null;
+      filename?: string | null;
+    };
+    jpg800?: {
+      url?: string | null;
+      width?: number | null;
+      height?: number | null;
+      mimeType?: string | null;
+      filesize?: number | null;
+      filename?: string | null;
+    };
+    avif1200?: {
+      url?: string | null;
+      width?: number | null;
+      height?: number | null;
+      mimeType?: string | null;
+      filesize?: number | null;
+      filename?: string | null;
+    };
+    webp1200?: {
+      url?: string | null;
+      width?: number | null;
+      height?: number | null;
+      mimeType?: string | null;
+      filesize?: number | null;
+      filename?: string | null;
+    };
+    jpg1200?: {
+      url?: string | null;
+      width?: number | null;
+      height?: number | null;
+      mimeType?: string | null;
+      filesize?: number | null;
+      filename?: string | null;
+    };
+    avif1600?: {
+      url?: string | null;
+      width?: number | null;
+      height?: number | null;
+      mimeType?: string | null;
+      filesize?: number | null;
+      filename?: string | null;
+    };
+    webp1600?: {
+      url?: string | null;
+      width?: number | null;
+      height?: number | null;
+      mimeType?: string | null;
+      filesize?: number | null;
+      filename?: string | null;
+    };
+    jpg1600?: {
+      url?: string | null;
+      width?: number | null;
+      height?: number | null;
+      mimeType?: string | null;
+      filesize?: number | null;
+      filename?: string | null;
+    };
+  };
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "problems".
+ */
+export interface Problem {
+  id: number;
+  /**
+   * Ex. « Taches de larmes autour des yeux ».
+   */
+  label?: string | null;
+  icon: 'eye' | 'drop' | 'comb' | 'skin' | 'ear' | 'spark' | 'trophy';
+  sortOrder?: number | null;
+  /**
+   * Ex. « Comment enlever les taches de larmes chez le chat et le chien ? »
+   */
+  title?: string | null;
+  /**
+   * Ce que le propriétaire observe, en une ou deux phrases.
+   */
+  symptoms?: string | null;
+  /**
+   * Réponse directe en 40 à 60 mots, compréhensible hors contexte. Obligatoire avant publication.
+   */
+  enBref?: string | null;
+  steps?:
+    | {
+        text: string;
+        id?: string | null;
+      }[]
+    | null;
+  /**
+   * Causes, conseils de prévention… (sections titrées en questions).
+   */
+  body?: {
+    root: {
+      type: string;
+      children: {
+        type: any;
+        version: number;
+        [k: string]: unknown;
+      }[];
+      direction: ('ltr' | 'rtl') | null;
+      format: 'left' | 'start' | 'center' | 'right' | 'end' | 'justify' | '';
+      indent: number;
+      version: number;
+    };
+    [k: string]: unknown;
+  } | null;
+  vetWarning?: string | null;
+  recommendedProducts: (number | Product)[];
+  relatedArticles?: (number | Article)[] | null;
+  faqs?: (number | Faq)[] | null;
+  /**
+   * Partie de l’adresse propre à cette langue, en minuscules et sans accents. Rempli automatiquement depuis le titre. Si vous le modifiez après publication, une redirection 301 est créée automatiquement.
+   */
+  slug?: string | null;
+  meta?: {
+    /**
+     * 60 caractères maximum. Vide : titre de la page + gabarit des réglages SEO.
+     */
+    title?: string | null;
+    /**
+     * 155 caractères maximum. Vide : le texte « En bref » est utilisé.
+     */
+    description?: string | null;
+    /**
+     * Vide : image générée automatiquement.
+     */
+    image?: (number | null) | Media;
+    /**
+     * Laisser vide : la page est sa propre canonique (recommandé).
+     */
+    canonical?: string | null;
+    noindex?: boolean | null;
+  };
+  /**
+   * Seules les langues « Validé » sont publiées et déclarées en hreflang.
+   */
+  translationStatus?: ('todo' | 'machine' | 'validated') | null;
+  updatedAt: string;
+  createdAt: string;
+  _status?: ('draft' | 'published') | null;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "products".
+ */
+export interface Product {
+  id: number;
+  /**
+   * Dans la langue du visiteur, ex. « Shampooing blanchissant ».
+   */
+  name?: string | null;
+  /**
+   * Ex. « Whitening & Silky Shampoo ».
+   */
+  rangeName: string;
+  /**
+   * Numéro sur l’emballage. Vide pour compléments et outils.
+   */
+  number?: number | null;
+  sortOrder?: number | null;
+  family: number | ProductFamily;
+  animals: ('cat' | 'dog')[];
+  problems?: (number | Problem)[] | null;
+  /**
+   * Une phrase, 120 caractères maximum, affichée sur les cartes.
+   */
+  cardText?: string | null;
+  /**
+   * Résumé du produit en 40 à 60 mots : pour qui, ce qu’il fait, ce qu’il ne contient pas. Obligatoire avant publication.
+   */
+  enBref?: string | null;
+  benefits?:
+    | {
+        text: string;
+        id?: string | null;
+      }[]
+    | null;
+  /**
+   * Texte inédit — ne jamais copier les fiches Pet Beauty Store ou pinkpawpal.com.
+   */
+  description?: {
+    root: {
+      type: string;
+      children: {
+        type: any;
+        version: number;
+        [k: string]: unknown;
+      }[];
+      direction: ('ltr' | 'rtl') | null;
+      format: 'left' | 'start' | 'center' | 'right' | 'end' | 'justify' | '';
+      indent: number;
+      version: number;
+    };
+    [k: string]: unknown;
+  } | null;
+  usageSteps?:
+    | {
+        text: string;
+        id?: string | null;
+      }[]
+    | null;
+  /**
+   * Ex. « Collagène, huile de coco, pois papillon ».
+   */
+  actives?: string | null;
+  /**
+   * Ex. « Javel, parabènes, sulfates, silicone ».
+   */
+  freeFrom?: string | null;
+  /**
+   * Prix publics Pet Beauty Store (TTC). Le prix « dès » est calculé automatiquement.
+   */
+  sizes?:
+    | {
+        label?: string | null;
+        volume?: string | null;
+        price: number;
+        available?: boolean | null;
+        gtin?: string | null;
+        /**
+         * Sert à la synchronisation des prix.
+         */
+        combinationId?: number | null;
+        id?: string | null;
+      }[]
+    | null;
+  /**
+   * Calculé depuis les tailles.
+   */
+  fromPrice?: number | null;
+  priceCheckedAt?: string | null;
+  /**
+   * Renseigné par la synchronisation nocturne PrestaShop.
+   */
+  priceSyncAlert?: string | null;
+  pbsId: number;
+  gtin?: string | null;
+  inStock?: boolean | null;
+  /**
+   * Chemin de la fiche Pet Beauty Store dans cette langue, ex. « /fr/…/3670-….html ». Le domaine et les paramètres UTM sont ajoutés automatiquement.
+   */
+  buyPath?: string | null;
+  gallery: (number | Media)[];
+  faqs?: (number | Faq)[] | null;
+  relatedProducts?: (number | Product)[] | null;
+  /**
+   * Partie de l’adresse propre à cette langue, en minuscules et sans accents. Rempli automatiquement depuis le titre. Si vous le modifiez après publication, une redirection 301 est créée automatiquement.
+   */
+  slug?: string | null;
+  meta?: {
+    /**
+     * 60 caractères maximum. Vide : titre de la page + gabarit des réglages SEO.
+     */
+    title?: string | null;
+    /**
+     * 155 caractères maximum. Vide : le texte « En bref » est utilisé.
+     */
+    description?: string | null;
+    /**
+     * Vide : image générée automatiquement.
+     */
+    image?: (number | null) | Media;
+    /**
+     * Laisser vide : la page est sa propre canonique (recommandé).
+     */
+    canonical?: string | null;
+    noindex?: boolean | null;
+  };
+  /**
+   * Seules les langues « Validé » sont publiées et déclarées en hreflang.
+   */
+  translationStatus?: ('todo' | 'machine' | 'validated') | null;
+  updatedAt: string;
+  createdAt: string;
+  _status?: ('draft' | 'published') | null;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "product-families".
+ */
+export interface ProductFamily {
+  id: number;
+  name: string;
+  description?: string | null;
+  order?: number | null;
+  /**
+   * Partie de l’adresse propre à cette langue, en minuscules et sans accents. Rempli automatiquement depuis le titre. Si vous le modifiez après publication, une redirection 301 est créée automatiquement.
+   */
+  slug?: string | null;
+  updatedAt: string;
+  createdAt: string;
+}
+/**
+ * Réponses courtes (2 phrases maximum) qui commencent par « Oui », « Non » ou le fait demandé.
+ *
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "faqs".
+ */
+export interface Faq {
+  id: number;
+  question?: string | null;
+  answer?: string | null;
+  rubric: 'buy' | 'brand' | 'usage' | 'problems' | 'pros' | 'shipping';
+  /**
+   * La page « Questions fréquentes » affiche toutes les questions.
+   */
+  showOn?: ('home' | 'pros' | 'about' | 'contact' | 'products')[] | null;
+  order?: number | null;
+  /**
+   * Seules les langues « Validé » sont publiées et déclarées en hreflang.
+   */
+  translationStatus?: ('todo' | 'machine' | 'validated') | null;
+  updatedAt: string;
+  createdAt: string;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "articles".
+ */
+export interface Article {
+  id: number;
+  /**
+   * Ex. « Taches de larmes chez le chat persan : que faire ? »
+   */
+  title?: string | null;
+  /**
+   * Réponse directe à la question du titre, 40 à 60 mots. Obligatoire avant publication.
+   */
+  enBref?: string | null;
+  keyPoints?:
+    | {
+        text: string;
+        id?: string | null;
+      }[]
+    | null;
+  body?:
+    | (
+        | {
+            /**
+             * Facultatif. Ex. « Pourquoi les taches de larmes apparaissent-elles ? »
+             */
+            heading?: string | null;
+            /**
+             * Affirmation courte, factuelle et autonome, affichée en début de section (GEO).
+             */
+            citable?: string | null;
+            content: {
+              root: {
+                type: string;
+                children: {
+                  type: any;
+                  version: number;
+                  [k: string]: unknown;
+                }[];
+                direction: ('ltr' | 'rtl') | null;
+                format: 'left' | 'start' | 'center' | 'right' | 'end' | 'justify' | '';
+                indent: number;
+                version: number;
+              };
+              [k: string]: unknown;
+            };
+            id?: string | null;
+            blockName?: string | null;
+            blockType: 'text';
+          }
+        | {
+            /**
+             * Facultatif. Ex. « Pourquoi les taches de larmes apparaissent-elles ? »
+             */
+            heading?: string | null;
+            items: {
+              title?: string | null;
+              text: string;
+              id?: string | null;
+            }[];
+            id?: string | null;
+            blockName?: string | null;
+            blockType: 'steps';
+          }
+        | {
+            heading?: string | null;
+            products: (number | Product)[];
+            note?: string | null;
+            id?: string | null;
+            blockName?: string | null;
+            blockType: 'productCallout';
+          }
+        | {
+            text: string;
+            author?: string | null;
+            role?: string | null;
+            id?: string | null;
+            blockName?: string | null;
+            blockType: 'quote';
+          }
+        | {
+            image: number | Media;
+            caption?: string | null;
+            id?: string | null;
+            blockName?: string | null;
+            blockType: 'image';
+          }
+        | {
+            heading?: string | null;
+            items: {
+              text: string;
+              id?: string | null;
+            }[];
+            id?: string | null;
+            blockName?: string | null;
+            blockType: 'mistakes';
+          }
+        | {
+            /**
+             * Facultatif. Ex. « Pourquoi les taches de larmes apparaissent-elles ? »
+             */
+            heading?: string | null;
+            columns: {
+              label: string;
+              id?: string | null;
+            }[];
+            rows: {
+              cells: {
+                value: string;
+                id?: string | null;
+              }[];
+              id?: string | null;
+            }[];
+            id?: string | null;
+            blockName?: string | null;
+            blockType: 'table';
+          }
+      )[]
+    | null;
+  faqs?: (number | Faq)[] | null;
+  sources?:
+    | {
+        title: string;
+        publisher?: string | null;
+        year?: string | null;
+        url?: string | null;
+        id?: string | null;
+      }[]
+    | null;
+  category: number | ArticleCategory;
+  problems?: (number | Problem)[] | null;
+  relatedProducts?: (number | Product)[] | null;
+  /**
+   * Article principal d’un problème (plan éditorial).
+   */
+  pillar?: boolean | null;
+  image?: (number | null) | Media;
+  /**
+   * Partie de l’adresse propre à cette langue, en minuscules et sans accents. Rempli automatiquement depuis le titre. Si vous le modifiez après publication, une redirection 301 est créée automatiquement.
+   */
+  slug?: string | null;
+  meta?: {
+    /**
+     * 60 caractères maximum. Vide : titre de la page + gabarit des réglages SEO.
+     */
+    title?: string | null;
+    /**
+     * 155 caractères maximum. Vide : le texte « En bref » est utilisé.
+     */
+    description?: string | null;
+    /**
+     * Vide : image générée automatiquement.
+     */
+    image?: (number | null) | Media;
+    /**
+     * Laisser vide : la page est sa propre canonique (recommandé).
+     */
+    canonical?: string | null;
+    noindex?: boolean | null;
+  };
+  author: number | Author;
+  publishedAt?: string | null;
+  /**
+   * Mise à jour automatiquement à chaque publication. Révision conseillée tous les 6 mois.
+   */
+  dateModified?: string | null;
+  keepModifiedDate?: boolean | null;
+  /**
+   * Seules les langues « Validé » sont publiées et déclarées en hreflang.
+   */
+  translationStatus?: ('todo' | 'machine' | 'validated') | null;
+  updatedAt: string;
+  createdAt: string;
+  _status?: ('draft' | 'published') | null;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "article-categories".
+ */
+export interface ArticleCategory {
+  id: number;
+  name: string;
+  description?: string | null;
+  order?: number | null;
+  /**
+   * Partie de l’adresse propre à cette langue, en minuscules et sans accents. Rempli automatiquement depuis le titre. Si vous le modifiez après publication, une redirection 301 est créée automatiquement.
+   */
+  slug?: string | null;
+  meta?: {
+    /**
+     * 60 caractères maximum. Vide : titre de la page + gabarit des réglages SEO.
+     */
+    title?: string | null;
+    /**
+     * 155 caractères maximum. Vide : le texte « En bref » est utilisé.
+     */
+    description?: string | null;
+    /**
+     * Vide : image générée automatiquement.
+     */
+    image?: (number | null) | Media;
+    /**
+     * Laisser vide : la page est sa propre canonique (recommandé).
+     */
+    canonical?: string | null;
+    noindex?: boolean | null;
+  };
+  /**
+   * Seules les langues « Validé » sont publiées et déclarées en hreflang.
+   */
+  translationStatus?: ('todo' | 'machine' | 'validated') | null;
+  updatedAt: string;
+  createdAt: string;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "authors".
+ */
+export interface Author {
+  id: number;
+  name: string;
+  role: string;
+  bio: string;
+  photo?: (number | null) | Media;
+  /**
+   * Repris dans le JSON-LD (sameAs) de la page auteur.
+   */
+  links?:
+    | {
+        label: string;
+        url: string;
+        id?: string | null;
+      }[]
+    | null;
+  /**
+   * Partie de l’adresse propre à cette langue, en minuscules et sans accents. Rempli automatiquement depuis le titre. Si vous le modifiez après publication, une redirection 301 est créée automatiquement.
+   */
+  slug?: string | null;
+  meta?: {
+    /**
+     * 60 caractères maximum. Vide : titre de la page + gabarit des réglages SEO.
+     */
+    title?: string | null;
+    /**
+     * 155 caractères maximum. Vide : le texte « En bref » est utilisé.
+     */
+    description?: string | null;
+    /**
+     * Vide : image générée automatiquement.
+     */
+    image?: (number | null) | Media;
+    /**
+     * Laisser vide : la page est sa propre canonique (recommandé).
+     */
+    canonical?: string | null;
+    noindex?: boolean | null;
+  };
+  /**
+   * Seules les langues « Validé » sont publiées et déclarées en hreflang.
+   */
+  translationStatus?: ('todo' | 'machine' | 'validated') | null;
+  updatedAt: string;
+  createdAt: string;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "users".
  */
 export interface User {
-  id: string;
+  id: number;
+  name: string;
+  role: 'admin' | 'editor' | 'translator';
+  /**
+   * Le traducteur ne peut modifier que les champs traduits de ces langues.
+   */
+  translatorLocales?: ('fr' | 'en' | 'it' | 'es' | 'de')[] | null;
   updatedAt: string;
   createdAt: string;
   email: string;
@@ -144,30 +1259,45 @@ export interface User {
   collection: 'users';
 }
 /**
+ * Créées automatiquement quand un slug change. Ancienne adresse : chemin complet, ex. /fr/produits/ancien-slug/
+ *
  * This interface was referenced by `Config`'s JSON-Schema
- * via the `definition` "media".
+ * via the `definition` "redirects".
  */
-export interface Media {
-  id: string;
-  alt: string;
+export interface Redirect {
+  id: number;
+  from: string;
+  to?: {
+    type?: ('reference' | 'custom') | null;
+    reference?:
+      | ({
+          relationTo: 'pages';
+          value: number | Page;
+        } | null)
+      | ({
+          relationTo: 'products';
+          value: number | Product;
+        } | null)
+      | ({
+          relationTo: 'problems';
+          value: number | Problem;
+        } | null)
+      | ({
+          relationTo: 'articles';
+          value: number | Article;
+        } | null);
+    url?: string | null;
+  };
+  type: '301' | '302';
   updatedAt: string;
   createdAt: string;
-  url?: string | null;
-  thumbnailURL?: string | null;
-  filename?: string | null;
-  mimeType?: string | null;
-  filesize?: number | null;
-  width?: number | null;
-  height?: number | null;
-  focalX?: number | null;
-  focalY?: number | null;
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "payload-kv".
  */
 export interface PayloadKv {
-  id: string;
+  id: number;
   key: string;
   data:
     | {
@@ -181,23 +1311,160 @@ export interface PayloadKv {
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "payload-jobs".
+ */
+export interface PayloadJob {
+  id: number;
+  /**
+   * Input data provided to the job
+   */
+  input?:
+    | {
+        [k: string]: unknown;
+      }
+    | unknown[]
+    | string
+    | number
+    | boolean
+    | null;
+  taskStatus?:
+    | {
+        [k: string]: unknown;
+      }
+    | unknown[]
+    | string
+    | number
+    | boolean
+    | null;
+  completedAt?: string | null;
+  totalTried?: number | null;
+  /**
+   * If hasError is true this job will not be retried
+   */
+  hasError?: boolean | null;
+  /**
+   * If hasError is true, this is the error that caused it
+   */
+  error?:
+    | {
+        [k: string]: unknown;
+      }
+    | unknown[]
+    | string
+    | number
+    | boolean
+    | null;
+  /**
+   * Task execution log
+   */
+  log?:
+    | {
+        executedAt: string;
+        completedAt: string;
+        taskSlug: 'inline' | 'syncPrices' | 'schedulePublish';
+        taskID: string;
+        input?:
+          | {
+              [k: string]: unknown;
+            }
+          | unknown[]
+          | string
+          | number
+          | boolean
+          | null;
+        output?:
+          | {
+              [k: string]: unknown;
+            }
+          | unknown[]
+          | string
+          | number
+          | boolean
+          | null;
+        state: 'failed' | 'succeeded';
+        error?:
+          | {
+              [k: string]: unknown;
+            }
+          | unknown[]
+          | string
+          | number
+          | boolean
+          | null;
+        id?: string | null;
+      }[]
+    | null;
+  taskSlug?: ('inline' | 'syncPrices' | 'schedulePublish') | null;
+  queue?: string | null;
+  waitUntil?: string | null;
+  processing?: boolean | null;
+  meta?:
+    | {
+        [k: string]: unknown;
+      }
+    | unknown[]
+    | string
+    | number
+    | boolean
+    | null;
+  updatedAt: string;
+  createdAt: string;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "payload-locked-documents".
  */
 export interface PayloadLockedDocument {
-  id: string;
+  id: number;
   document?:
     | ({
-        relationTo: 'users';
-        value: string | User;
+        relationTo: 'pages';
+        value: number | Page;
+      } | null)
+    | ({
+        relationTo: 'products';
+        value: number | Product;
+      } | null)
+    | ({
+        relationTo: 'problems';
+        value: number | Problem;
+      } | null)
+    | ({
+        relationTo: 'articles';
+        value: number | Article;
+      } | null)
+    | ({
+        relationTo: 'faqs';
+        value: number | Faq;
       } | null)
     | ({
         relationTo: 'media';
-        value: string | Media;
+        value: number | Media;
+      } | null)
+    | ({
+        relationTo: 'article-categories';
+        value: number | ArticleCategory;
+      } | null)
+    | ({
+        relationTo: 'authors';
+        value: number | Author;
+      } | null)
+    | ({
+        relationTo: 'product-families';
+        value: number | ProductFamily;
+      } | null)
+    | ({
+        relationTo: 'users';
+        value: number | User;
+      } | null)
+    | ({
+        relationTo: 'redirects';
+        value: number | Redirect;
       } | null);
   globalSlug?: string | null;
   user: {
     relationTo: 'users';
-    value: string | User;
+    value: number | User;
   };
   updatedAt: string;
   createdAt: string;
@@ -207,10 +1474,10 @@ export interface PayloadLockedDocument {
  * via the `definition` "payload-preferences".
  */
 export interface PayloadPreference {
-  id: string;
+  id: number;
   user: {
     relationTo: 'users';
-    value: string | User;
+    value: number | User;
   };
   key?: string | null;
   value?:
@@ -230,7 +1497,7 @@ export interface PayloadPreference {
  * via the `definition` "payload-migrations".
  */
 export interface PayloadMigration {
-  id: string;
+  id: number;
   name?: string | null;
   batch?: number | null;
   updatedAt: string;
@@ -238,9 +1505,733 @@ export interface PayloadMigration {
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "pages_select".
+ */
+export interface PagesSelect<T extends boolean = true> {
+  title?: T;
+  enBref?: T;
+  layout?:
+    | T
+    | {
+        hero?:
+          | T
+          | {
+              title?: T;
+              text?: T;
+              image?: T;
+              links?:
+                | T
+                | {
+                    link?:
+                      | T
+                      | {
+                          type?: T;
+                          reference?: T;
+                          url?: T;
+                          label?: T;
+                        };
+                    id?: T;
+                  };
+              id?: T;
+              blockName?: T;
+            };
+        problemGrid?:
+          | T
+          | {
+              heading?: T;
+              intro?: T;
+              problems?: T;
+              id?: T;
+              blockName?: T;
+            };
+        productGrid?:
+          | T
+          | {
+              heading?: T;
+              intro?: T;
+              products?: T;
+              groupByFamily?: T;
+              link?:
+                | T
+                | {
+                    link?:
+                      | T
+                      | {
+                          type?: T;
+                          reference?: T;
+                          url?: T;
+                          label?: T;
+                        };
+                    id?: T;
+                  };
+              id?: T;
+              blockName?: T;
+            };
+        steps?:
+          | T
+          | {
+              heading?: T;
+              intro?: T;
+              style?: T;
+              items?:
+                | T
+                | {
+                    title?: T;
+                    text?: T;
+                    id?: T;
+                  };
+              id?: T;
+              blockName?: T;
+            };
+        features?:
+          | T
+          | {
+              heading?: T;
+              items?:
+                | T
+                | {
+                    icon?: T;
+                    title?: T;
+                    text?: T;
+                    id?: T;
+                  };
+              id?: T;
+              blockName?: T;
+            };
+        duo?:
+          | T
+          | {
+              heading?: T;
+              columns?:
+                | T
+                | {
+                    image?: T;
+                    title?: T;
+                    text?: T;
+                    link?:
+                      | T
+                      | {
+                          link?:
+                            | T
+                            | {
+                                type?: T;
+                                reference?: T;
+                                url?: T;
+                                label?: T;
+                              };
+                          id?: T;
+                        };
+                    id?: T;
+                  };
+              link?:
+                | T
+                | {
+                    link?:
+                      | T
+                      | {
+                          type?: T;
+                          reference?: T;
+                          url?: T;
+                          label?: T;
+                        };
+                    id?: T;
+                  };
+              id?: T;
+              blockName?: T;
+            };
+        faq?:
+          | T
+          | {
+              heading?: T;
+              source?: T;
+              faqs?: T;
+              link?:
+                | T
+                | {
+                    link?:
+                      | T
+                      | {
+                          type?: T;
+                          reference?: T;
+                          url?: T;
+                          label?: T;
+                        };
+                    id?: T;
+                  };
+              id?: T;
+              blockName?: T;
+            };
+        callout?:
+          | T
+          | {
+              title?: T;
+              text?: T;
+              tone?: T;
+              link?:
+                | T
+                | {
+                    link?:
+                      | T
+                      | {
+                          type?: T;
+                          reference?: T;
+                          url?: T;
+                          label?: T;
+                        };
+                    id?: T;
+                  };
+              id?: T;
+              blockName?: T;
+            };
+        richText?:
+          | T
+          | {
+              heading?: T;
+              citable?: T;
+              content?: T;
+              id?: T;
+              blockName?: T;
+            };
+        identity?:
+          | T
+          | {
+              heading?: T;
+              id?: T;
+              blockName?: T;
+            };
+        contactCta?:
+          | T
+          | {
+              heading?: T;
+              intro?: T;
+              target?: T;
+              buttonLabel?: T;
+              showContactCard?: T;
+              id?: T;
+              blockName?: T;
+            };
+        articleList?:
+          | T
+          | {
+              heading?: T;
+              category?: T;
+              limit?: T;
+              id?: T;
+              blockName?: T;
+            };
+        table?:
+          | T
+          | {
+              heading?: T;
+              columns?:
+                | T
+                | {
+                    label?: T;
+                    id?: T;
+                  };
+              rows?:
+                | T
+                | {
+                    cells?:
+                      | T
+                      | {
+                          value?: T;
+                          id?: T;
+                        };
+                    id?: T;
+                  };
+              id?: T;
+              blockName?: T;
+            };
+      };
+  slug?: T;
+  meta?:
+    | T
+    | {
+        title?: T;
+        description?: T;
+        image?: T;
+        canonical?: T;
+        noindex?: T;
+      };
+  pageType?: T;
+  schemaType?: T;
+  navKey?: T;
+  translationStatus?: T;
+  updatedAt?: T;
+  createdAt?: T;
+  _status?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "products_select".
+ */
+export interface ProductsSelect<T extends boolean = true> {
+  name?: T;
+  rangeName?: T;
+  number?: T;
+  sortOrder?: T;
+  family?: T;
+  animals?: T;
+  problems?: T;
+  cardText?: T;
+  enBref?: T;
+  benefits?:
+    | T
+    | {
+        text?: T;
+        id?: T;
+      };
+  description?: T;
+  usageSteps?:
+    | T
+    | {
+        text?: T;
+        id?: T;
+      };
+  actives?: T;
+  freeFrom?: T;
+  sizes?:
+    | T
+    | {
+        label?: T;
+        volume?: T;
+        price?: T;
+        available?: T;
+        gtin?: T;
+        combinationId?: T;
+        id?: T;
+      };
+  fromPrice?: T;
+  priceCheckedAt?: T;
+  priceSyncAlert?: T;
+  pbsId?: T;
+  gtin?: T;
+  inStock?: T;
+  buyPath?: T;
+  gallery?: T;
+  faqs?: T;
+  relatedProducts?: T;
+  slug?: T;
+  meta?:
+    | T
+    | {
+        title?: T;
+        description?: T;
+        image?: T;
+        canonical?: T;
+        noindex?: T;
+      };
+  translationStatus?: T;
+  updatedAt?: T;
+  createdAt?: T;
+  _status?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "problems_select".
+ */
+export interface ProblemsSelect<T extends boolean = true> {
+  label?: T;
+  icon?: T;
+  sortOrder?: T;
+  title?: T;
+  symptoms?: T;
+  enBref?: T;
+  steps?:
+    | T
+    | {
+        text?: T;
+        id?: T;
+      };
+  body?: T;
+  vetWarning?: T;
+  recommendedProducts?: T;
+  relatedArticles?: T;
+  faqs?: T;
+  slug?: T;
+  meta?:
+    | T
+    | {
+        title?: T;
+        description?: T;
+        image?: T;
+        canonical?: T;
+        noindex?: T;
+      };
+  translationStatus?: T;
+  updatedAt?: T;
+  createdAt?: T;
+  _status?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "articles_select".
+ */
+export interface ArticlesSelect<T extends boolean = true> {
+  title?: T;
+  enBref?: T;
+  keyPoints?:
+    | T
+    | {
+        text?: T;
+        id?: T;
+      };
+  body?:
+    | T
+    | {
+        text?:
+          | T
+          | {
+              heading?: T;
+              citable?: T;
+              content?: T;
+              id?: T;
+              blockName?: T;
+            };
+        steps?:
+          | T
+          | {
+              heading?: T;
+              items?:
+                | T
+                | {
+                    title?: T;
+                    text?: T;
+                    id?: T;
+                  };
+              id?: T;
+              blockName?: T;
+            };
+        productCallout?:
+          | T
+          | {
+              heading?: T;
+              products?: T;
+              note?: T;
+              id?: T;
+              blockName?: T;
+            };
+        quote?:
+          | T
+          | {
+              text?: T;
+              author?: T;
+              role?: T;
+              id?: T;
+              blockName?: T;
+            };
+        image?:
+          | T
+          | {
+              image?: T;
+              caption?: T;
+              id?: T;
+              blockName?: T;
+            };
+        mistakes?:
+          | T
+          | {
+              heading?: T;
+              items?:
+                | T
+                | {
+                    text?: T;
+                    id?: T;
+                  };
+              id?: T;
+              blockName?: T;
+            };
+        table?:
+          | T
+          | {
+              heading?: T;
+              columns?:
+                | T
+                | {
+                    label?: T;
+                    id?: T;
+                  };
+              rows?:
+                | T
+                | {
+                    cells?:
+                      | T
+                      | {
+                          value?: T;
+                          id?: T;
+                        };
+                    id?: T;
+                  };
+              id?: T;
+              blockName?: T;
+            };
+      };
+  faqs?: T;
+  sources?:
+    | T
+    | {
+        title?: T;
+        publisher?: T;
+        year?: T;
+        url?: T;
+        id?: T;
+      };
+  category?: T;
+  problems?: T;
+  relatedProducts?: T;
+  pillar?: T;
+  image?: T;
+  slug?: T;
+  meta?:
+    | T
+    | {
+        title?: T;
+        description?: T;
+        image?: T;
+        canonical?: T;
+        noindex?: T;
+      };
+  author?: T;
+  publishedAt?: T;
+  dateModified?: T;
+  keepModifiedDate?: T;
+  translationStatus?: T;
+  updatedAt?: T;
+  createdAt?: T;
+  _status?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "faqs_select".
+ */
+export interface FaqsSelect<T extends boolean = true> {
+  question?: T;
+  answer?: T;
+  rubric?: T;
+  showOn?: T;
+  order?: T;
+  translationStatus?: T;
+  updatedAt?: T;
+  createdAt?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "media_select".
+ */
+export interface MediaSelect<T extends boolean = true> {
+  alt?: T;
+  credit?: T;
+  pbsImageId?: T;
+  sourceUrl?: T;
+  updatedAt?: T;
+  createdAt?: T;
+  url?: T;
+  thumbnailURL?: T;
+  filename?: T;
+  mimeType?: T;
+  filesize?: T;
+  width?: T;
+  height?: T;
+  focalX?: T;
+  focalY?: T;
+  sizes?:
+    | T
+    | {
+        avif400?:
+          | T
+          | {
+              url?: T;
+              width?: T;
+              height?: T;
+              mimeType?: T;
+              filesize?: T;
+              filename?: T;
+            };
+        webp400?:
+          | T
+          | {
+              url?: T;
+              width?: T;
+              height?: T;
+              mimeType?: T;
+              filesize?: T;
+              filename?: T;
+            };
+        jpg400?:
+          | T
+          | {
+              url?: T;
+              width?: T;
+              height?: T;
+              mimeType?: T;
+              filesize?: T;
+              filename?: T;
+            };
+        avif800?:
+          | T
+          | {
+              url?: T;
+              width?: T;
+              height?: T;
+              mimeType?: T;
+              filesize?: T;
+              filename?: T;
+            };
+        webp800?:
+          | T
+          | {
+              url?: T;
+              width?: T;
+              height?: T;
+              mimeType?: T;
+              filesize?: T;
+              filename?: T;
+            };
+        jpg800?:
+          | T
+          | {
+              url?: T;
+              width?: T;
+              height?: T;
+              mimeType?: T;
+              filesize?: T;
+              filename?: T;
+            };
+        avif1200?:
+          | T
+          | {
+              url?: T;
+              width?: T;
+              height?: T;
+              mimeType?: T;
+              filesize?: T;
+              filename?: T;
+            };
+        webp1200?:
+          | T
+          | {
+              url?: T;
+              width?: T;
+              height?: T;
+              mimeType?: T;
+              filesize?: T;
+              filename?: T;
+            };
+        jpg1200?:
+          | T
+          | {
+              url?: T;
+              width?: T;
+              height?: T;
+              mimeType?: T;
+              filesize?: T;
+              filename?: T;
+            };
+        avif1600?:
+          | T
+          | {
+              url?: T;
+              width?: T;
+              height?: T;
+              mimeType?: T;
+              filesize?: T;
+              filename?: T;
+            };
+        webp1600?:
+          | T
+          | {
+              url?: T;
+              width?: T;
+              height?: T;
+              mimeType?: T;
+              filesize?: T;
+              filename?: T;
+            };
+        jpg1600?:
+          | T
+          | {
+              url?: T;
+              width?: T;
+              height?: T;
+              mimeType?: T;
+              filesize?: T;
+              filename?: T;
+            };
+      };
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "article-categories_select".
+ */
+export interface ArticleCategoriesSelect<T extends boolean = true> {
+  name?: T;
+  description?: T;
+  order?: T;
+  slug?: T;
+  meta?:
+    | T
+    | {
+        title?: T;
+        description?: T;
+        image?: T;
+        canonical?: T;
+        noindex?: T;
+      };
+  translationStatus?: T;
+  updatedAt?: T;
+  createdAt?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "authors_select".
+ */
+export interface AuthorsSelect<T extends boolean = true> {
+  name?: T;
+  role?: T;
+  bio?: T;
+  photo?: T;
+  links?:
+    | T
+    | {
+        label?: T;
+        url?: T;
+        id?: T;
+      };
+  slug?: T;
+  meta?:
+    | T
+    | {
+        title?: T;
+        description?: T;
+        image?: T;
+        canonical?: T;
+        noindex?: T;
+      };
+  translationStatus?: T;
+  updatedAt?: T;
+  createdAt?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "product-families_select".
+ */
+export interface ProductFamiliesSelect<T extends boolean = true> {
+  name?: T;
+  description?: T;
+  order?: T;
+  slug?: T;
+  updatedAt?: T;
+  createdAt?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "users_select".
  */
 export interface UsersSelect<T extends boolean = true> {
+  name?: T;
+  role?: T;
+  translatorLocales?: T;
   updatedAt?: T;
   createdAt?: T;
   email?: T;
@@ -261,21 +2252,20 @@ export interface UsersSelect<T extends boolean = true> {
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
- * via the `definition` "media_select".
+ * via the `definition` "redirects_select".
  */
-export interface MediaSelect<T extends boolean = true> {
-  alt?: T;
+export interface RedirectsSelect<T extends boolean = true> {
+  from?: T;
+  to?:
+    | T
+    | {
+        type?: T;
+        reference?: T;
+        url?: T;
+      };
+  type?: T;
   updatedAt?: T;
   createdAt?: T;
-  url?: T;
-  thumbnailURL?: T;
-  filename?: T;
-  mimeType?: T;
-  filesize?: T;
-  width?: T;
-  height?: T;
-  focalX?: T;
-  focalY?: T;
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
@@ -284,6 +2274,38 @@ export interface MediaSelect<T extends boolean = true> {
 export interface PayloadKvSelect<T extends boolean = true> {
   key?: T;
   data?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "payload-jobs_select".
+ */
+export interface PayloadJobsSelect<T extends boolean = true> {
+  input?: T;
+  taskStatus?: T;
+  completedAt?: T;
+  totalTried?: T;
+  hasError?: T;
+  error?: T;
+  log?:
+    | T
+    | {
+        executedAt?: T;
+        completedAt?: T;
+        taskSlug?: T;
+        taskID?: T;
+        input?: T;
+        output?: T;
+        state?: T;
+        error?: T;
+        id?: T;
+      };
+  taskSlug?: T;
+  queue?: T;
+  waitUntil?: T;
+  processing?: T;
+  meta?: T;
+  updatedAt?: T;
+  createdAt?: T;
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
@@ -318,6 +2340,595 @@ export interface PayloadMigrationsSelect<T extends boolean = true> {
   createdAt?: T;
 }
 /**
+ * Ces faits doivent être formulés de la même façon partout : pages, données structurées, llms.txt, réseaux sociaux, Google Business Profile.
+ *
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "brand-identity".
+ */
+export interface BrandIdentity {
+  id: number;
+  brandName: string;
+  /**
+   * Séparées par des virgules.
+   */
+  alternateNames?: string | null;
+  /**
+   * Ex. « Pet Beauty Store est le distributeur grossiste exclusif de PinkPawPal en France. »
+   */
+  citableSentence: string;
+  activity: string;
+  origin: string;
+  countryCode?: string | null;
+  city?: string | null;
+  foundingYear?: string | null;
+  founders?:
+    | {
+        name: string;
+        nickname?: string | null;
+        role?: string | null;
+        id?: string | null;
+      }[]
+    | null;
+  foundersSummary?: string | null;
+  cattery?: string | null;
+  specialty?: string | null;
+  distributorStatus: string;
+  delivery?: string | null;
+  rangeSummary?: string | null;
+  priceRange?: string | null;
+  /**
+   * Ex. « 3 dégraisser, 4/5/6 laver, 9 détacher, 7 nourrir, 11 rincer et équilibrer, 10 finir… »
+   */
+  numbering?: string | null;
+  /**
+   * pinkpawpal.com, réseaux de la marque… Repris dans le JSON-LD Brand.
+   */
+  brandSameAs?:
+    | {
+        url: string;
+        id?: string | null;
+      }[]
+    | null;
+  brandLogo?: (number | null) | Media;
+  distributorLogo?: (number | null) | Media;
+  updatedAt?: string | null;
+  createdAt?: string | null;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "site-settings".
+ */
+export interface SiteSetting {
+  id: number;
+  companyName: string;
+  street?: string | null;
+  postalCode?: string | null;
+  city?: string | null;
+  country?: string | null;
+  phone?: string | null;
+  phoneE164?: string | null;
+  email?: string | null;
+  contactLanguages?: string | null;
+  socials?:
+    | {
+        network: 'facebook' | 'instagram' | 'youtube' | 'tiktok' | 'pinterest' | 'linkedin';
+        url: string;
+        id?: string | null;
+      }[]
+    | null;
+  shopBaseUrl: string;
+  /**
+   * Chemin sur la boutique, ex. « /fr/contactez-nous ». Cible des boutons « Contacter Pet Beauty Store ».
+   */
+  shopContactPath?: string | null;
+  /**
+   * Cible des boutons des pages Professionnels et Revendeurs.
+   */
+  proSignupPath?: string | null;
+  shopSearchPath?: string | null;
+  utmSource?: string | null;
+  utmMedium?: string | null;
+  utmCampaignMode?: 'locale' | null;
+  freeShippingThreshold?: number | null;
+  freeShippingZone?: string | null;
+  shippingCountries?: string | null;
+  /**
+   * Les robots de recherche IA (OAI-SearchBot, ChatGPT-User, PerplexityBot, Claude-SearchBot, Claude-User) sont toujours autorisés.
+   */
+  allowAiTraining?: boolean | null;
+  /**
+   * Paragraphe d’introduction en tête de /llms.txt.
+   */
+  llmsIntro?: string | null;
+  /**
+   * Générée automatiquement si vide. Notifie Bing/Yandex à chaque publication.
+   */
+  indexNowKey?: string | null;
+  /**
+   * Ex. https://stats.petbeautystore.com/
+   */
+  matomoUrl?: string | null;
+  matomoSiteId?: string | null;
+  gscVerification?: string | null;
+  bingVerification?: string | null;
+  updatedAt?: string | null;
+  createdAt?: string | null;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "navigation".
+ */
+export interface Navigation {
+  id: number;
+  header?:
+    | {
+        link: {
+          type?: ('internal' | 'custom') | null;
+          reference?:
+            | ({
+                relationTo: 'pages';
+                value: number | Page;
+              } | null)
+            | ({
+                relationTo: 'problems';
+                value: number | Problem;
+              } | null)
+            | ({
+                relationTo: 'products';
+                value: number | Product;
+              } | null)
+            | ({
+                relationTo: 'articles';
+                value: number | Article;
+              } | null)
+            | ({
+                relationTo: 'article-categories';
+                value: number | ArticleCategory;
+              } | null);
+          url?: string | null;
+          label: string;
+        };
+        navKey?: string | null;
+        id?: string | null;
+      }[]
+    | null;
+  shopLinkLabel?: string | null;
+  footerTagline?: string | null;
+  footerColumns?:
+    | {
+        title: string;
+        links?:
+          | {
+              link: {
+                type?: ('internal' | 'custom') | null;
+                reference?:
+                  | ({
+                      relationTo: 'pages';
+                      value: number | Page;
+                    } | null)
+                  | ({
+                      relationTo: 'problems';
+                      value: number | Problem;
+                    } | null)
+                  | ({
+                      relationTo: 'products';
+                      value: number | Product;
+                    } | null)
+                  | ({
+                      relationTo: 'articles';
+                      value: number | Article;
+                    } | null)
+                  | ({
+                      relationTo: 'article-categories';
+                      value: number | ArticleCategory;
+                    } | null);
+                url?: string | null;
+                label: string;
+              };
+              id?: string | null;
+            }[]
+          | null;
+        showSocials?: boolean | null;
+        id?: string | null;
+      }[]
+    | null;
+  legalLinks?:
+    | {
+        link: {
+          type?: ('internal' | 'custom') | null;
+          reference?:
+            | ({
+                relationTo: 'pages';
+                value: number | Page;
+              } | null)
+            | ({
+                relationTo: 'problems';
+                value: number | Problem;
+              } | null)
+            | ({
+                relationTo: 'products';
+                value: number | Product;
+              } | null)
+            | ({
+                relationTo: 'articles';
+                value: number | Article;
+              } | null)
+            | ({
+                relationTo: 'article-categories';
+                value: number | ArticleCategory;
+              } | null);
+          url?: string | null;
+          label: string;
+        };
+        id?: string | null;
+      }[]
+    | null;
+  copyright?: string | null;
+  updatedAt?: string | null;
+  createdAt?: string | null;
+}
+/**
+ * Boutons, libellés, formulaires, messages d’erreur. Choisissez la langue en haut de l’écran.
+ *
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "ui-strings".
+ */
+export interface UiString {
+  id: number;
+  buttons?: {
+    buy?: string | null;
+    buyOnShop?: string | null;
+    from?: string | null;
+    seeProduct?: string | null;
+    seeAllProducts?: string | null;
+    findSolution?: string | null;
+    readArticle?: string | null;
+    allQuestions?: string | null;
+    contactShop?: string | null;
+    createProAccount?: string | null;
+    chooseSize?: string | null;
+    menu?: string | null;
+    closeMenu?: string | null;
+    skipToContent?: string | null;
+  };
+  labels?: {
+    home?: string | null;
+    breadcrumb?: string | null;
+    inShort?: string | null;
+    whatToDo?: string | null;
+    stepByStep?: string | null;
+    recommendedProducts?: string | null;
+    howToUse?: string | null;
+    composition?: string | null;
+    keyIngredients?: string | null;
+    freeFrom?: string | null;
+    forAnimals?: string | null;
+    sizes?: string | null;
+    cats?: string | null;
+    dogs?: string | null;
+    catsAndDogs?: string | null;
+    brand?: string | null;
+    shopReference?: string | null;
+    productQuestions?: string | null;
+    oftenUsedWith?: string | null;
+    keyPoints?: string | null;
+    sources?: string | null;
+    faq?: string | null;
+    by?: string | null;
+    updatedOn?: string | null;
+    publishedOn?: string | null;
+    readingTime?: string | null;
+    relatedArticles?: string | null;
+    myPetHas?: string | null;
+    chooseProblem?: string | null;
+    chooseLanguage?: string | null;
+    mainNav?: string | null;
+    byProblem?: string | null;
+    allArticles?: string | null;
+    number?: string | null;
+    shipping?: string | null;
+  };
+  errors?: {
+    notFoundTitle?: string | null;
+    notFoundText?: string | null;
+    search?: string | null;
+    searchPlaceholder?: string | null;
+  };
+  consent?: {
+    title?: string | null;
+    text?: string | null;
+    accept?: string | null;
+    refuse?: string | null;
+    more?: string | null;
+  };
+  updatedAt?: string | null;
+  createdAt?: string | null;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "seo-defaults".
+ */
+export interface SeoDefault {
+  id: number;
+  siteName: string;
+  /**
+   * « %s » est remplacé par le titre de la page. Utilisé quand le titre SEO est vide.
+   */
+  titleTemplate: string;
+  productTitleTemplate?: string | null;
+  defaultDescription?: string | null;
+  shareImage?: (number | null) | Media;
+  updatedAt?: string | null;
+  createdAt?: string | null;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "payload-jobs-stats".
+ */
+export interface PayloadJobsStat {
+  id: number;
+  stats?:
+    | {
+        [k: string]: unknown;
+      }
+    | unknown[]
+    | string
+    | number
+    | boolean
+    | null;
+  updatedAt?: string | null;
+  createdAt?: string | null;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "brand-identity_select".
+ */
+export interface BrandIdentitySelect<T extends boolean = true> {
+  brandName?: T;
+  alternateNames?: T;
+  citableSentence?: T;
+  activity?: T;
+  origin?: T;
+  countryCode?: T;
+  city?: T;
+  foundingYear?: T;
+  founders?:
+    | T
+    | {
+        name?: T;
+        nickname?: T;
+        role?: T;
+        id?: T;
+      };
+  foundersSummary?: T;
+  cattery?: T;
+  specialty?: T;
+  distributorStatus?: T;
+  delivery?: T;
+  rangeSummary?: T;
+  priceRange?: T;
+  numbering?: T;
+  brandSameAs?:
+    | T
+    | {
+        url?: T;
+        id?: T;
+      };
+  brandLogo?: T;
+  distributorLogo?: T;
+  updatedAt?: T;
+  createdAt?: T;
+  globalType?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "site-settings_select".
+ */
+export interface SiteSettingsSelect<T extends boolean = true> {
+  companyName?: T;
+  street?: T;
+  postalCode?: T;
+  city?: T;
+  country?: T;
+  phone?: T;
+  phoneE164?: T;
+  email?: T;
+  contactLanguages?: T;
+  socials?:
+    | T
+    | {
+        network?: T;
+        url?: T;
+        id?: T;
+      };
+  shopBaseUrl?: T;
+  shopContactPath?: T;
+  proSignupPath?: T;
+  shopSearchPath?: T;
+  utmSource?: T;
+  utmMedium?: T;
+  utmCampaignMode?: T;
+  freeShippingThreshold?: T;
+  freeShippingZone?: T;
+  shippingCountries?: T;
+  allowAiTraining?: T;
+  llmsIntro?: T;
+  indexNowKey?: T;
+  matomoUrl?: T;
+  matomoSiteId?: T;
+  gscVerification?: T;
+  bingVerification?: T;
+  updatedAt?: T;
+  createdAt?: T;
+  globalType?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "navigation_select".
+ */
+export interface NavigationSelect<T extends boolean = true> {
+  header?:
+    | T
+    | {
+        link?:
+          | T
+          | {
+              type?: T;
+              reference?: T;
+              url?: T;
+              label?: T;
+            };
+        navKey?: T;
+        id?: T;
+      };
+  shopLinkLabel?: T;
+  footerTagline?: T;
+  footerColumns?:
+    | T
+    | {
+        title?: T;
+        links?:
+          | T
+          | {
+              link?:
+                | T
+                | {
+                    type?: T;
+                    reference?: T;
+                    url?: T;
+                    label?: T;
+                  };
+              id?: T;
+            };
+        showSocials?: T;
+        id?: T;
+      };
+  legalLinks?:
+    | T
+    | {
+        link?:
+          | T
+          | {
+              type?: T;
+              reference?: T;
+              url?: T;
+              label?: T;
+            };
+        id?: T;
+      };
+  copyright?: T;
+  updatedAt?: T;
+  createdAt?: T;
+  globalType?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "ui-strings_select".
+ */
+export interface UiStringsSelect<T extends boolean = true> {
+  buttons?:
+    | T
+    | {
+        buy?: T;
+        buyOnShop?: T;
+        from?: T;
+        seeProduct?: T;
+        seeAllProducts?: T;
+        findSolution?: T;
+        readArticle?: T;
+        allQuestions?: T;
+        contactShop?: T;
+        createProAccount?: T;
+        chooseSize?: T;
+        menu?: T;
+        closeMenu?: T;
+        skipToContent?: T;
+      };
+  labels?:
+    | T
+    | {
+        home?: T;
+        breadcrumb?: T;
+        inShort?: T;
+        whatToDo?: T;
+        stepByStep?: T;
+        recommendedProducts?: T;
+        howToUse?: T;
+        composition?: T;
+        keyIngredients?: T;
+        freeFrom?: T;
+        forAnimals?: T;
+        sizes?: T;
+        cats?: T;
+        dogs?: T;
+        catsAndDogs?: T;
+        brand?: T;
+        shopReference?: T;
+        productQuestions?: T;
+        oftenUsedWith?: T;
+        keyPoints?: T;
+        sources?: T;
+        faq?: T;
+        by?: T;
+        updatedOn?: T;
+        publishedOn?: T;
+        readingTime?: T;
+        relatedArticles?: T;
+        myPetHas?: T;
+        chooseProblem?: T;
+        chooseLanguage?: T;
+        mainNav?: T;
+        byProblem?: T;
+        allArticles?: T;
+        number?: T;
+        shipping?: T;
+      };
+  errors?:
+    | T
+    | {
+        notFoundTitle?: T;
+        notFoundText?: T;
+        search?: T;
+        searchPlaceholder?: T;
+      };
+  consent?:
+    | T
+    | {
+        title?: T;
+        text?: T;
+        accept?: T;
+        refuse?: T;
+        more?: T;
+      };
+  updatedAt?: T;
+  createdAt?: T;
+  globalType?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "seo-defaults_select".
+ */
+export interface SeoDefaultsSelect<T extends boolean = true> {
+  siteName?: T;
+  titleTemplate?: T;
+  productTitleTemplate?: T;
+  defaultDescription?: T;
+  shareImage?: T;
+  updatedAt?: T;
+  createdAt?: T;
+  globalType?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "payload-jobs-stats_select".
+ */
+export interface PayloadJobsStatsSelect<T extends boolean = true> {
+  stats?: T;
+  updatedAt?: T;
+  createdAt?: T;
+  globalType?: T;
+}
+/**
  * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "collections_widget".
  */
@@ -326,6 +2937,50 @@ export interface CollectionsWidget {
     [k: string]: unknown;
   };
   width: 'full';
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "TaskSyncPrices".
+ */
+export interface TaskSyncPrices {
+  input?: unknown;
+  output: {
+    checked?: number | null;
+    alerts?: number | null;
+  };
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "TaskSchedulePublish".
+ */
+export interface TaskSchedulePublish {
+  input: {
+    type?: ('publish' | 'unpublish') | null;
+    locale?: string | null;
+    doc?:
+      | ({
+          relationTo: 'pages';
+          value: number | Page;
+        } | null)
+      | ({
+          relationTo: 'products';
+          value: number | Product;
+        } | null)
+      | ({
+          relationTo: 'problems';
+          value: number | Problem;
+        } | null)
+      | ({
+          relationTo: 'articles';
+          value: number | Article;
+        } | null);
+    global?: string | null;
+    user?: {
+      relationTo: 'users';
+      value: number | User;
+    } | null;
+  };
+  output?: unknown;
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema

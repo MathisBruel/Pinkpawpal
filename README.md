@@ -1,67 +1,326 @@
-# Payload Blank Template
+# PinkPawPal France — site officiel
 
-This template comes configured with the bare minimum to get started on anything you need.
+Site vitrine SEO / AEO / GEO de la marque PinkPawPal en France, édité par Pet Beauty Store.
+Next.js 16 (App Router, TypeScript) + Payload CMS 3 dans le même projet, base PostgreSQL 17.
 
-## Quick start
+> Site complet en 5 langues. Avant l’ouverture au public, voir [Liste avant mise en ligne](#liste-avant-mise-en-ligne).
 
-This template can be deployed directly from our Cloud hosting and it will setup MongoDB and cloud S3 object storage for media.
+## Installation locale
 
-## Quick Start - local setup
+Prérequis : Node.js 22.23+ / 24.22+ / 26.13+, Docker Desktop.
 
-To spin up this template locally, follow these steps:
+```bash
+cp .env.example .env          # puis renseigner PAYLOAD_SECRET (openssl rand -hex 32)
+docker compose up -d          # PostgreSQL local (port 5432)
+npm install
+npm run migrate               # crée le schéma de la base
+npm run dev                   # http://localhost:3000/admin
+```
 
-### Clone
+Au premier lancement, `/admin` propose de créer le premier compte (rôle administrateur).
 
-After you click the `Deploy` button above, you'll want to have standalone copy of this repo on your machine. If you've already cloned this repo, skip to [Development](#development).
+## Images et données de départ
 
-### Development
+```bash
+npm run import:images   # 55 images : galeries des 16 produits + logos (relançable)
+npm run seed            # produits, problèmes, pages, FAQ, article pilier, réglages (relançable)
+npm run seed -- --only=pages,globals   # seulement certaines parties (content, faqs, pages, globals)
+```
 
-1. First [clone the repo](#clone) if you have not done so already
-2. `cd my-project && cp .env.example .env` to copy the example environment variables. You'll need to add the `MONGODB_URL` from your Cloud project to your `.env` if you want to use S3 storage and the MongoDB database that was created for you.
+- `PRESTASHOP_API_KEY` doit être renseignée dans `.env` (clé webservice en lecture seule).
+- **Images** : la liste vient du webservice PrestaShop ; chaque original est téléchargé une seule
+  fois (`import-cache/`), nettoyé (EXIF supprimé, sRGB), renommé `pinkpawpal-<slug>-<n>.jpg`, puis
+  décliné en AVIF/WebP/JPG 400–1600 px. Texte alternatif dans les 5 langues.
+  `npm run import:images -- --force` retélécharge et remplace tout.
+- **Seed** : les prix, tailles, EAN et stocks sont lus sur PrestaShop (prix publics TTC, remises
+  « tout le monde » comprises ; les prix réservés à un client ne sont jamais repris). Le français
+  est publié et « Validé » ; les autres langues ont le nom, le slug et le lien d’achat, statut
+  « À traduire ». Relancer le seed **écrase** les textes français modifiés dans le back-office :
+  à n’utiliser que sur une base neuve ou de test.
+- Si le site tourne, le seed lui demande d’invalider son cache (route `/api/revalidate/`, protégée par `PAYLOAD_SECRET`).
 
-3. `pnpm install && pnpm dev` to install dependencies and start the dev server
-4. open `http://localhost:3000` to open the app in your browser
+## Tâches automatiques
 
-That's it! Changes made in `./src` will be reflected in your app. Follow the on-screen instructions to login and create your first admin user. Then check out [Production](#production) once you're ready to build and serve your app, and [Deployment](#deployment) when you're ready to go live.
+| Tâche | Heure | Rôle |
+| --- | --- | --- |
+| Vérification des prix | 3 h 00 | Compare les prix du site à ceux de Pet Beauty Store. Les écarts s’affichent dans « Écart de prix signalé » (onglet Composition et prix) ; les prix ne sont jamais modifiés d’office. La disponibilité (stock) est mise à jour. |
+| Publication programmée | chaque minute | Publie les contenus programmés. |
 
-#### Docker (Optional)
+## Base de données et migrations
 
-If you prefer to use Docker for local development instead of a local MongoDB instance, the provided docker-compose.yml file can be used.
+Le schéma n’est jamais modifié automatiquement (`push: false`). Après toute modification d’une
+collection ou d’un réglage dans `src/collections` ou `src/globals` :
 
-To do so, follow these steps:
+```bash
+npm run migrate:create -- nom-du-changement   # génère src/migrations/<date>_nom-du-changement.ts
+npm run migrate                               # applique les migrations en attente
+npm run generate:types                        # met à jour src/payload-types.ts
+npm run generate:importmap                    # si un composant d’admin a été ajouté
+```
 
-- Modify the `MONGODB_URL` in your `.env` file to `mongodb://127.0.0.1/<dbname>`
-- Modify the `docker-compose.yml` file's `MONGODB_URL` to match the above `<dbname>`
-- Run `docker-compose up` to start the database, optionally pass `-d` to run in the background.
+## Le back-office
 
-## How it works
+Adresse : `/admin`. Interface en français. La langue du contenu se choisit en haut à droite
+(« Paramètres régionaux ») : chaque champ traduit se remplit langue par langue.
 
-The Payload config is tailored specifically to the needs of most websites. It is pre-configured in the following ways:
+### Contenus
 
-### Collections
+| Rubrique | Rôle |
+| --- | --- |
+| Pages | Accueil, Trouver une solution, Produits, Conseils, Qui sommes-nous, Professionnels, Questions fréquentes, Contact, pages légales. Composées de blocs : hero, grille de problèmes, grille de produits, étapes, atouts, deux colonnes, FAQ, encart, texte libre, fiche d’identité, contact ou compte pro, liste d’articles, tableau. |
+| Produits | Nom, gamme, N°, famille, problèmes, animaux, « En bref », points forts, description, mode d’emploi, actifs, « sans », tailles et prix (prix « dès » calculé), ID et lien d’achat Pet Beauty Store par langue, GTIN, galerie, FAQ, produits associés. |
+| Problèmes / solutions | Les pages problème : libellé, picto, titre en question, symptômes, « Que faire ? », étapes, produits conseillés, avertissement vétérinaire, articles liés, FAQ. |
+| Articles (conseils) | Titre en question, réponse courte, points clés, corps en blocs (texte, étapes, encart produits, citation, image, erreurs à éviter, tableau comparatif), FAQ, sources, catégorie, problèmes liés, auteur, dates. |
+| Questions fréquentes | Question, réponse (2 phrases maximum, vérifié à l’enregistrement), rubrique, pages où l’afficher. |
+| Médiathèque | Original + déclinaisons AVIF, WebP et JPG en 400, 800, 1200 et 1600 px générées automatiquement ; texte alternatif par langue ; crédit. |
+| Classement | Catégories de conseils, Auteurs (page auteur indexable), Familles de produits. |
+| Redirections | 301 ou 302. Créées automatiquement quand le slug d’un contenu publié change (sans chaîne ni boucle). |
 
-See the [Collections](https://payloadcms.com/docs/configuration/collections) docs for details on how to extend this functionality.
+### Réglages
 
-- #### Users (Authentication)
+- **Fiche d’identité de la marque** : source unique des faits (marque, fondateurs, origine,
+  distributeur…), reprise dans les pages, le JSON-LD et `llms.txt`.
+- **Réglages du site** : coordonnées, réseaux sociaux, boutique et paramètres UTM, livraison
+  offerte, robots IA, Matomo, codes de vérification.
+- **Menus** : en-tête, colonnes du pied de page, liens légaux.
+- **Textes communs** : boutons, libellés, page 404, par langue.
+- **SEO par défaut** : gabarits de titre, description et image de partage.
 
-  Users are auth-enabled collections that have access to the admin panel.
+### Onglet SEO de chaque contenu
 
-  For additional help, see the official [Auth Example](https://github.com/payloadcms/payload/tree/3.x/examples/auth) or the [Authentication](https://payloadcms.com/docs/authentication/overview#authentication-overview) docs.
+Slug par langue, titre SEO (60 caractères, compteur), méta-description (155, compteur), image
+de partage, canonique, « ne pas indexer », aperçu du résultat Google, boutons « Auto-générer ».
+Le champ **« En bref »** (40 à 60 mots) est obligatoire pour publier ; un brouillon peut être
+enregistré sans.
 
-- #### Media
+### Publication et langues
 
-  This is the uploads enabled collection. It features pre-configured sizes, focal point and manual resizing to help you manage your pictures.
+- Brouillon, publication, **publication programmée** (menu à côté de « Publier »), historique
+  des versions et restauration (onglet « Versions »), bouton « Dupliquer » (menu « ⋮ »).
+- **Statut de la traduction** (colonne de droite, par langue) : « À traduire », « Pré-traduit
+  (à relire) », « Validé ». Une page n’est en ligne et déclarée en hreflang que dans les langues
+  « Validé ». Aucun repli automatique sur le français.
 
-### Docker
+### Rôles
 
-Alternatively, you can use [Docker](https://www.docker.com) to spin up this template locally. To do so, follow these steps:
+| Rôle | Droits |
+| --- | --- |
+| Administrateur | Tout, y compris utilisateurs et robots IA. |
+| Rédacteur | Contenus, médias, réglages du site. |
+| Traducteur | Uniquement les champs traduits, dans ses langues (choisies sur sa fiche utilisateur). Ne peut ni créer ni supprimer. |
 
-1. Follow [steps 1 and 2 from above](#development), the docker-compose file will automatically use the `.env` file in your project root
-1. Next run `docker-compose up`
-1. Follow [steps 4 and 5 from above](#development) to login and create your first admin user
+## Structure du code
 
-That's it! The Docker instance will help you get up and running quickly while also standardizing the development environment across your teams.
+```
+src/
+  access/        règles d’accès par rôle
+  admin/         composants du back-office
+  blocks/        blocs de pages et d’articles
+  collections/   collections Payload
+  fields/        champs réutilisables (slug, En bref, onglet SEO, lien, statut de traduction)
+  globals/       réglages globaux
+  hooks/         redirections automatiques, régénération des pages (ISR)
+  i18n/          langues
+  lib/           URLs traduites (routes.ts), slugify
+  migrations/    migrations de la base
+  plugins/       règle d’accès « traducteur » appliquée à tous les champs
+deploy/          mise en production (démarrage, HTTPS, sauvegardes)
+tests/           tests automatiques
+maquette/        copie de la maquette Claude Design (référence)
+```
 
-## Questions
+URLs traduites : segments de premier niveau dans `src/lib/routes.ts` (ex. `/de/produkte/`),
+slugs des contenus dans le back-office.
 
-If you have any issues or questions, reach out to us on [Discord](https://discord.com/invite/payload) or start a [GitHub discussion](https://github.com/payloadcms/payload/discussions).
+## Site public
+
+- Une seule route Next.js (`src/app/(frontend)/[locale]/[[...slug]]`) résout les URLs traduites
+  (`/fr/produits/…`, `/de/produkte/…`) vers le bon contenu (`src/lib/resolve.ts`).
+- Pages **statiques** générées au build pour tout le contenu publié, puis régénérées à chaque
+  publication dans le back-office (invalidation immédiate). Les nouveaux contenus sont générés à
+  la première visite.
+- Seules les langues dont l’accueil est publié et « Validé » sont générées ; les autres répondent 404.
+- Aucun formulaire : les pages Contact, Professionnels et Revendeurs renvoient vers Pet Beauty Store
+  (page contact et inscription professionnelle, réglables dans Réglages du site → Boutique et livraison).
+- La racine `/` redirige (302) vers la langue du navigateur, français par défaut.
+- Préproduction : définir `PREVIEW_PASSWORD` (et `PREVIEW_USER`) pour une protection par mot de passe ;
+  hors `SITE_ENV=production`, tout le site est en `noindex` et robots.txt interdit l’exploration.
+
+## SEO, AEO et GEO (générés automatiquement)
+
+| Adresse | Contenu |
+| --- | --- |
+| `/sitemap.xml` | Index des sitemaps par langue et par type (pages, produits, solutions, articles, images), avec hreflang |
+| `/robots.txt` | Robots de recherche IA toujours autorisés ; robots d’entraînement selon Réglages du site → Robots et IA |
+| `/llms.txt`, `/llms-full.txt` | Fiche d’identité de la marque + pages clés par langue, résumées |
+| `/og/<chemin>` | Image de partage 1200 × 630 générée quand aucune n’est choisie dans l’onglet SEO |
+| `/indexnow-key.txt` | Clé IndexNow (Réglages du site → Robots et IA) ; Bing/Yandex sont notifiés à chaque publication en production |
+
+- JSON-LD par gabarit (`src/lib/jsonld.ts`) : Organization, WebSite, Brand et BreadcrumbList partout ;
+  Product + AggregateOffer (une offre par taille, EAN, livraison) ; WebPage + ItemList + FAQPage sur
+  les pages problème ; Article (auteur, dates, sources) ; FAQPage ; AboutPage ; ContactPage.
+- Titre ≤ 60 caractères (le suffixe « – PinkPawPal France » est retiré s’il fait dépasser),
+  description ≤ 155, canonique, hreflang réciproques + x-default, Open Graph, Twitter Card.
+- Catégories de conseils sans article : non indexées et absentes du sitemap.
+- Codes de vérification Search Console et Bing : Réglages du site → Mesure et vérification.
+- En-têtes de sécurité : HSTS, nosniff, Referrer-Policy, X-Frame-Options, Permissions-Policy.
+
+## Build et cache
+
+`npm run build` vide d’abord le cache de données (`.next/cache/fetch-cache`) pour toujours partir
+de la base à jour. Sur une machine avec peu de mémoire, le build est limité à 2 processus
+(`experimental.cpus` dans `next.config.ts`).
+
+## Traductions (EN, IT, ES, DE)
+
+Les traductions de départ sont dans `src/seed/data/i18n/<langue>.ts` (adaptées, pas mot à mot :
+« Sie » en allemand, tutoiement en italien et en espagnol, mots-clés réellement cherchés).
+
+```bash
+npm run check:translation -- --locale=it        # contrôle : En bref 40–60 mots, titres ≤ 60, FAQ ≤ 2 phrases…
+npm run seed:translations -- --locale=it        # importe la langue, statut « Pré-traduit (à relire) »
+npm run locale:status -- --locale=it --status=validated   # met TOUTE la langue en ligne (sans toucher aux textes)
+npm run locale:status -- --locale=it --status=machine     # la retire du site
+```
+
+- Une langue n’apparaît sur le site (pages, hreflang, sitemaps, drapeaux) que pour les contenus
+  « Validé ». On peut aussi valider contenu par contenu dans le back-office (colonne de droite).
+- `seed:translations` réécrit les textes de la langue : après des corrections dans le back-office,
+  utiliser seulement `locale:status`.
+- Professionnels et Revendeurs : `/de/profis/` et `/de/haendler/` (deux pages distinctes, le cahier
+  des charges n’en prévoyait qu’une).
+
+## Tests
+
+```bash
+npm run test:int      # fonctions, mesure d’audience (sans serveur)
+npm run build:test    # construit le site pour les tests (http://localhost:3100, indexable)
+npx playwright install chromium   # une seule fois
+npm run test:e2e      # toutes les pages du sitemap, accessibilité, mobile, achat, back-office
+npx lighthouse@13 http://localhost:3100/fr/ --view   # avec « npx next start -p 3100 » lancé
+```
+
+- Le contrôle SEO lit toutes les pages en ligne : titres, descriptions, canoniques, hreflang
+  réciproques, un seul H1, hiérarchie des titres, JSON-LD lisible, liens internes.
+- Le test du back-office crée un compte temporaire dans la base réglée dans `.env`, puis le supprime.
+  Ne pas le lancer avec la base de production.
+- Après `build:test`, relancer `npm run build` avant d’utiliser le site en local.
+
+## Mesure d’audience (Matomo)
+
+Matomo tourne sur le même serveur, sans cookie et sans bandeau (exemption CNIL). Un bouton
+« Refuser la mesure d’audience » s’affiche en bas de chaque page dès que Matomo est réglé.
+
+1. Ouvrir `https://<STATS_DOMAIN>` et suivre l’assistant (la base est déjà remplie). Créer le site
+   « PinkPawPal France » avec l’adresse publique et le fuseau Paris.
+2. Sur le serveur, une seule fois : `sh deploy/matomo-setup.sh`.
+3. Dans Matomo, Administration → Vie privée → Anonymiser les données : masquer **2 octets** de
+   l’adresse IP, et supprimer les anciens journaux de visiteurs après **390 jours** (13 mois). Ces
+   réglages sont nécessaires pour l’exemption CNIL.
+4. Dans le back-office, Réglages du site → Mesure et vérification : URL Matomo et ID du site (`1`).
+
+| À suivre | Où dans Matomo |
+| --- | --- |
+| Clics « Acheter » par produit et par langue | Comportement → Événements → « Clic Acheter » : l’action est le produit, le nom contient la langue, la page d’origine et la taille |
+| Clics Contact et Compte pro | Comportement → Événements → « Clic Contact », « Clic Compte pro » |
+| Pages d’entrée | Comportement → Pages d’entrée |
+| Trafic venant des assistants IA | Acquisition (chatgpt.com, perplexity.ai, gemini.google.com, claude.ai) |
+
+Les requêtes Google et Bing se lisent dans Search Console et Bing Webmaster Tools.
+
+## Intégration et déploiement continus (GitHub Actions)
+
+`.github/workflows/pipeline.yml` tourne sur chaque pull request et sur `main` :
+
+| Étape | Rôle |
+| --- | --- |
+| Code et traductions | Lint, types, tests unitaires, contrôle des 4 traductions |
+| Site | Base neuve, contenu réel avec images et prix fictifs, build, tests navigateur |
+| Image et installation complète | Construit l’image Docker, puis essaie toute l’installation : HTTPS, redirections, Matomo, sauvegarde, restauration, retour en arrière |
+| Déploiement | Sur `main` seulement, si tout est vert et si `DEPLOY_ENABLED` vaut `true` |
+
+La CI n’a ni la clé PrestaShop ni accès aux vraies données. Le déploiement sauvegarde d’abord, applique
+les migrations, puis démarre la nouvelle version ; si elle ne démarre pas, la précédente est remise en
+service (les migrations déjà appliquées restent : la sauvegarde permet de revenir aux données d’avant).
+
+### Domaines
+
+Ils sont tous dans `.env.production`, sur le serveur, jamais dans le code ni dans l’image :
+
+| Variable | Rôle |
+| --- | --- |
+| `SITE_DOMAIN` | Adresse officielle, unique : celle que Google indexe |
+| `SITE_ALIASES` | Variantes (`www.`…) redirigées (301) vers la même page |
+| `DOMAINS_FR`, `_EN`, `_IT`, `_ES`, `_DE` | Autres domaines redirigés (301) vers l’accueil de la langue |
+| `STATS_DOMAIN` | Matomo |
+
+Plusieurs domaines dans une liste : `DOMAINS_IT=pinkpawpal.it, www.pinkpawpal.it`.
+
+### Première installation
+
+1. **Serveur** (Debian ou Ubuntu, 4 Go de mémoire conseillés, ports 80 et 443 libres) : installer Docker avec
+   Compose, puis créer le dossier `/opt/pinkpawpal`, appartenant à un utilisateur du groupe `docker`.
+2. **DNS** : faire pointer tous les domaines vers le serveur.
+3. **Réglages**, sur le poste local :
+   ```bash
+   # Domaines, mots de passe, clé PrestaShop : à remplir directement sur le serveur
+   scp deploy/env.production.example utilisateur@serveur:/opt/pinkpawpal/.env.production
+   ssh -t utilisateur@serveur "chmod 600 /opt/pinkpawpal/.env.production && nano /opt/pinkpawpal/.env.production"
+   # Connexion SSH : à remplir, puis envoyée dans les secrets GitHub
+   cp deploy/env.deploy.example .env.deploy
+   sh deploy/github-setup.sh
+   gh variable set DEPLOY_ENABLED --body true               # active les déploiements
+   gh workflow run pipeline.yml --ref main
+   ```
+4. **Contenu** du poste local (une seule fois, remplace tout) :
+   ```bash
+   mkdir -p backups/local
+   docker compose exec -T postgres pg_dump -U pinkpawpal -Fc pinkpawpal > backups/local/site.dump
+   tar -czf backups/local/media.tar.gz media
+   ssh utilisateur@serveur mkdir -p /opt/pinkpawpal/backups
+   scp -r backups/local utilisateur@serveur:/opt/pinkpawpal/backups/
+   ssh -t utilisateur@serveur sh /opt/pinkpawpal/deploy/restore.sh backups/local
+   ```
+
+Ensuite, chaque fusion dans `main` met le site à jour. Pour changer un domaine ou un réglage : modifier
+`.env.production` sur le serveur, puis relancer la pipeline. Ne pas changer
+`POSTGRES_PASSWORD` ni `MATOMO_DB_PASSWORD` après la première installation.
+
+**Préproduction puis production** : avec `SITE_ENV=staging` et un `PREVIEW_PASSWORD`, le site est en
+`noindex` et demande un mot de passe. Pour ouvrir : `SITE_ENV=production`, puis redéployer.
+
+**Revenir à une version antérieure** : dans GitHub → Actions, ouvrir une ancienne exécution et relancer
+la tâche « Déploiement sur le VPS » (possible pendant 30 jours).
+
+**Journaux**, sur le serveur : `sh deploy/compose.sh logs -f app`
+
+## Sauvegardes
+
+`sh deploy/backup.sh` enregistre la base du site, la médiathèque et la base Matomo dans
+`backups/<date>/`, et supprime les sauvegardes de plus de 30 jours. À programmer avec `crontab -e` :
+
+```
+30 2 * * * sh /opt/pinkpawpal/deploy/backup.sh >> /var/log/pinkpawpal-backup.log 2>&1
+```
+
+- **Copie hors du serveur** (indispensable : sans elle, perdre le VPS fait perdre les sauvegardes) :
+  installer `rclone`, configurer un stockage en Europe (ex. OVH Object Storage) et renseigner
+  `BACKUP_REMOTE`. Régler la durée de conservation chez l’hébergeur du stockage.
+- **Restaurer le site** : `sh deploy/restore.sh backups/<date>`. Tester une restauration de temps en temps.
+- **Restaurer Matomo** :
+  ```bash
+  gunzip -c backups/<date>/matomo.sql.gz | sh deploy/compose.sh exec -T matomo-db sh -c 'mariadb -u"$MARIADB_USER" -p"$MARIADB_PASSWORD" "$MARIADB_DATABASE"'
+  ```
+- Garder aussi une copie de `.env.production` dans un gestionnaire de mots de passe.
+
+## Liste avant mise en ligne
+
+- [ ] Nom de domaine choisi, DNS pointés vers le serveur.
+- [ ] Clé PrestaShop limitée à la lecture de : products, combinations, product_option_values,
+      stock_availables, specific_prices, images, tax_rules, taxes.
+- [ ] Mot de passe administrateur changé.
+- [ ] Italien, espagnol et allemand relus et validés.
+- [ ] Sauvegarde programmée, copie hors du serveur et restauration testées.
+- [ ] Matomo réglé, clic « Acheter » visible dans les événements.
+- [ ] `SITE_ENV=production`, puis sitemaps déclarés dans Search Console et Bing Webmaster Tools.
+- [ ] JSON-LD vérifié avec le test des résultats enrichis de Google et le validateur Schema.org.

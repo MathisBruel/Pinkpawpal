@@ -1,0 +1,41 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<title>En-tête PinkPawPal France</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>body{margin:0}</style>
+</helmet>
+<header style="font-family: Poppins, sans-serif; background: #fff; border-bottom: 1px solid #E6DDD0">
+<div style="max-width: 1200px; margin: 0 auto; padding: 14px 24px 0; box-sizing: border-box; display: flex; flex-wrap: wrap; align-items: center; gap: 12px 28px; justify-content: space-between">
+<a href="Main.dc.html" aria-label="PinkPawPal France, accueil" style="display: flex; align-items: center; gap: 16px; text-decoration: none"><img src="/_blob/a7c25d7cd8c1bac1636953e1277e332d" alt="PinkPawPal" style="height: 46px; width: auto"><span style="width: 1px; height: 36px; background: #E6DDD0"></span><img src="/_blob/567e8752e3a8e4cd164d8cb6c15dfd57" alt="Pet Beauty Store, distributeur exclusif en France" style="height: 48px; width: auto"></a>
+<div style="display: flex; align-items: center; gap: 24px; flex-wrap: wrap">
+<div role="group" aria-label="Choisir la langue" style="display: flex; gap: 2px"><button type="button" onClick="{{pickFR}}" aria-pressed="{{onFR}}" aria-label="Français" title="Français" style="{{stFR}}"><svg width="24" height="16" viewBox="0 0 24 16" aria-hidden="true" style="display: block; outline: 1px solid #D8D0C4"><rect width="8" height="16" fill="#0055A4"/><rect x="8" width="8" height="16" fill="#fff"/><rect x="16" width="8" height="16" fill="#EF4135"/></svg><span>FR</span></button><button type="button" onClick="{{pickEN}}" aria-pressed="{{onEN}}" aria-label="English" title="English" style="{{stEN}}"><svg width="24" height="16" viewBox="0 0 24 16" aria-hidden="true" style="display: block; outline: 1px solid #D8D0C4"><rect width="24" height="16" fill="#012169"/><path d="M0 0L24 16M24 0L0 16" stroke="#fff" stroke-width="3.2"/><path d="M0 0L24 16M24 0L0 16" stroke="#C8102E" stroke-width="1.2"/><path d="M12 0V16M0 8H24" stroke="#fff" stroke-width="5"/><path d="M12 0V16M0 8H24" stroke="#C8102E" stroke-width="3"/></svg><span>EN</span></button><button type="button" onClick="{{pickIT}}" aria-pressed="{{onIT}}" aria-label="Italiano" title="Italiano" style="{{stIT}}"><svg width="24" height="16" viewBox="0 0 24 16" aria-hidden="true" style="display: block; outline: 1px solid #D8D0C4"><rect width="8" height="16" fill="#009246"/><rect x="8" width="8" height="16" fill="#fff"/><rect x="16" width="8" height="16" fill="#CE2B37"/></svg><span>IT</span></button><button type="button" onClick="{{pickES}}" aria-pressed="{{onES}}" aria-label="Español" title="Español" style="{{stES}}"><svg width="24" height="16" viewBox="0 0 24 16" aria-hidden="true" style="display: block; outline: 1px solid #D8D0C4"><rect width="24" height="16" fill="#AA151B"/><rect y="4" width="24" height="8" fill="#F1BF00"/></svg><span>ES</span></button><button type="button" onClick="{{pickDE}}" aria-pressed="{{onDE}}" aria-label="Deutsch" title="Deutsch" style="{{stDE}}"><svg width="24" height="16" viewBox="0 0 24 16" aria-hidden="true" style="display: block; outline: 1px solid #D8D0C4"><rect width="24" height="5.34" fill="#000"/><rect y="5.33" width="24" height="5.34" fill="#DD0000"/><rect y="10.66" width="24" height="5.34" fill="#FFCE00"/></svg><span>DE</span></button></div>
+<a href="https://www.petbeautystore.com/fr/recherche?s=pinkpawpal" style="display: inline-flex; align-items: center; gap: 8px; min-height: 44px; color: #003A57; font-weight: 600; font-size: 16px; text-decoration: none; border-bottom: 2px solid #A27224"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9l1.5-5h13L20 9M4 9v11h16V9M4 9h16M9 20v-6h6v6"/></svg>Boutique Pet Beauty Store</a>
+</div>
+</div>
+<nav aria-label="Navigation principale" style="max-width: 1200px; margin: 0 auto; padding: 6px 24px 0; box-sizing: border-box; display: flex; flex-wrap: wrap; gap: 0 28px"><sc-for list="{{nav}}" as="n" hint-placeholder-count="6"><a href="{{n.href}}" style="{{n.style}}">{{n.label}}</a></sc-for></nav>
+</header>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"active":{"editor":"enum","options":["home","solutions","produits","blog","pros","apropos","faq","contact"],"default":"home"},"$preview":{"width":1440,"height":130}}'>
+class Component extends DCLogic {
+  constructor(p) { super(p); this.state = { lang: 'FR' }; }
+  renderVals() {
+    const active = this.props.active ?? 'home';
+    const nav = [['solutions','Trouver une solution','Routines.dc.html'],['produits','Produits','Catalogue.dc.html'],['blog','Conseils','Blog.dc.html'],['faq','Questions','FAQ.dc.html'],['pros','Professionnels','Professionnels.dc.html'],['apropos','Qui sommes-nous','APropos.dc.html']].map(([id, label, href]) => ({ label, href,
+      style: 'display:inline-flex;align-items:center;min-height:50px;font-size:16px;font-weight:500;text-decoration:none;border-bottom:3px solid ' + (id === active ? '#003A57;color:#003A57;font-weight:700' : 'transparent;color:#003A57') }));
+    const out = { nav };
+    ['FR','EN','IT','ES','DE'].forEach((c) => { const on = this.state.lang === c;
+      out['pick' + c] = () => this.setState({ lang: c }); out['on' + c] = on ? 'true' : 'false';
+      out['st' + c] = 'display:flex;flex-direction:column;align-items:center;gap:3px;min-width:44px;min-height:44px;padding:4px 6px;border:0;cursor:pointer;background:transparent;font:600 11px Poppins,sans-serif;color:#003A57;border-bottom:2px solid ' + (on ? '#003A57' : 'transparent') + ';opacity:' + (on ? '1' : '.75'); });
+    return out;
+  }
+}
+</script>
+</body>
+</html>

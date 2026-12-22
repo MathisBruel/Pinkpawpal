@@ -1,0 +1,121 @@
+# Production (VPS). Réglages dans .env.production (modèle : deploy/env.production.example).
+# Déployé par GitHub Actions. À la main sur le serveur : sh deploy/compose.sh <commande>
+name: pinkpawpal-prod
+
+services:
+  caddy: # HTTPS automatique (Let’s Encrypt)
+    image: caddy:2-alpine
+    restart: unless-stopped
+    ports: ['${HTTP_PORT:-80}:80', '${HTTPS_PORT:-443}:443', '${HTTPS_PORT:-443}:443/udp']
+    environment:
+      SITE_DOMAIN: ${SITE_DOMAIN:?SITE_DOMAIN manquant}
+      STATS_DOMAIN: ${STATS_DOMAIN:?STATS_DOMAIN manquant}
+      # Domaines facultatifs : une adresse inutilisable remplace les listes vides.
+      SITE_ALIASES: ${SITE_ALIASES:-http://alias.invalid}
+      DOMAINS_FR: ${DOMAINS_FR:-http://fr.invalid}
+      DOMAINS_EN: ${DOMAINS_EN:-http://en.invalid}
+      DOMAINS_IT: ${DOMAINS_IT:-http://it.invalid}
+      DOMAINS_ES: ${DOMAINS_ES:-http://es.invalid}
+      DOMAINS_DE: ${DOMAINS_DE:-http://de.invalid}
+    volumes:
+      - ./deploy/caddy:/etc/caddy:ro
+      - caddy_data:/data
+      - caddy_config:/config
+
+  app:
+    image: ${APP_IMAGE:-pinkpawpal-site}
+    restart: unless-stopped
+    environment:
+      DATABASE_URL: postgres://pinkpawpal:${POSTGRES_PASSWORD:?POSTGRES_PASSWORD manquant}@postgres:5432/pinkpawpal
+      SITE_URL: https://${SITE_DOMAIN}
+      PAYLOAD_SECRET: ${PAYLOAD_SECRET:?PAYLOAD_SECRET manquant}
+      SITE_ENV: ${SITE_ENV:-staging}
+      PREVIEW_USER: ${PREVIEW_USER:-preprod}
+      PREVIEW_PASSWORD: ${PREVIEW_PASSWORD:-}
+      PRESTASHOP_URL: ${PRESTASHOP_URL:-https://www.petbeautystore.com}
+      PRESTASHOP_API_KEY: ${PRESTASHOP_API_KEY:-}
+      SMTP_HOST: ${SMTP_HOST:-}
+      SMTP_PORT: ${SMTP_PORT:-587}
+      SMTP_USER: ${SMTP_USER:-}
+      SMTP_PASS: ${SMTP_PASS:-}
+      EMAIL_FROM: ${EMAIL_FROM:-no-reply@petbeautystore.com}
+      TZ: Europe/Paris
+    volumes:
+      - media:/app/media
+    depends_on:
+      postgres:
+        condition: service_healthy
+    healthcheck:
+      test: ['CMD', 'node', '-e', "fetch('http://127.0.0.1:3000/robots.txt').then(r=>process.exit(r.ok?0:1),()=>process.exit(1))"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 300s
+
+  postgres:
+    image: postgres:17-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: pinkpawpal
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+      POSTGRES_DB: pinkpawpal
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ['CMD-SHELL', 'pg_isready -U pinkpawpal']
+      interval: 10s
+      timeout: 5s
+      retries: 10
+
+  matomo:
+    image: matomo:5-apache
+    restart: unless-stopped
+    environment: &matomo_env
+      MATOMO_DATABASE_HOST: matomo-db
+      MATOMO_DATABASE_ADAPTER: mysql
+      MATOMO_DATABASE_TABLES_PREFIX: matomo_
+      MATOMO_DATABASE_USERNAME: matomo
+      MATOMO_DATABASE_PASSWORD: ${MATOMO_DB_PASSWORD:?MATOMO_DB_PASSWORD manquant}
+      MATOMO_DATABASE_DBNAME: matomo
+    volumes:
+      - matomo:/var/www/html
+    depends_on:
+      matomo-db:
+        condition: service_healthy
+
+  matomo-cron: # calcule les rapports toutes les heures
+    image: matomo:5-apache
+    restart: unless-stopped
+    environment: *matomo_env
+    user: www-data
+    entrypoint: ['sh', '-c', 'while true; do sleep 3600; [ -f /var/www/html/config/config.ini.php ] && php /var/www/html/console core:archive --quiet; done']
+    volumes:
+      - matomo:/var/www/html
+    depends_on:
+      - matomo
+
+  matomo-db:
+    image: mariadb:11.4
+    restart: unless-stopped
+    command: --max-allowed-packet=64MB
+    environment:
+      MARIADB_DATABASE: matomo
+      MARIADB_USER: matomo
+      MARIADB_PASSWORD: ${MATOMO_DB_PASSWORD}
+      MARIADB_RANDOM_ROOT_PASSWORD: '1'
+      MARIADB_AUTO_UPGRADE: '1'
+    volumes:
+      - matomo_db:/var/lib/mysql
+    healthcheck:
+      test: ['CMD', 'healthcheck.sh', '--connect', '--innodb_initialized']
+      interval: 10s
+      timeout: 5s
+      retries: 10
+
+volumes:
+  caddy_data:
+  caddy_config:
+  pgdata:
+  media:
+  matomo:
+  matomo_db:

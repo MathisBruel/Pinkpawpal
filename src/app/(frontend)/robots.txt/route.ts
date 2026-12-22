@@ -1,0 +1,7 @@
+import { robotsTxt } from '@/lib/seoFiles'
+
+export const dynamic = 'force-static'
+
+export async function GET() {
+  return new Response(await robotsTxt(), { headers: { 'Content-Type': 'text/plain; charset=utf-8' } })
+}
