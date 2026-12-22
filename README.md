@@ -307,6 +307,7 @@ GitHub → Actions → Serveur → Run workflow :
 - **Contenu → REMPLACER** : réécrit sur le serveur les textes de `src/seed`. Les textes de ces contenus
   modifiés dans le back-office en ligne sont perdus (une sauvegarde est faite avant). Une langue déjà en
   ligne le reste.
+- **Langue** : met toute une langue en ligne ou hors ligne, sans toucher aux textes.
 - **Apache** : écrit les deux sites Apache selon les domaines de `.env.production`, avec les certificats
   existants. `sh deploy/apache.sh --afficher` les montre sans rien installer. Il faut `sudo` sans mot de passe.
 

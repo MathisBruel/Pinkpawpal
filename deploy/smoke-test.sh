@@ -44,6 +44,10 @@ expect "domaine italien" "$(status -H 'Host: it.localhost' $site/)" "301 https:/
 expect "Matomo" "$(status http://127.0.0.1:3011/ | cut -c1-3)" "200"
 expect "ports ouverts seulement en local" "$($compose ps --format '{{.Ports}}' | grep -cE '(0\.0\.0\.0|\[::\]):')" "0"
 
+expect "italien hors ligne" "$(status -u preprod:essai $site/it/)" "404 "
+sh deploy/language.sh it validated
+expect "italien en ligne" "$(status -u preprod:essai $site/it/)" "200 "
+
 expect "contenu avant sauvegarde" "$(products)" "16"
 sh deploy/backup.sh
 saved="$(ls -d backups/20* | tail -n 1)"

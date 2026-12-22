@@ -12,6 +12,16 @@ on:
         options:
           - ne rien changer
           - REMPLACER les textes par ceux du code
+      langue:
+        description: Changer l’état d’une langue
+        type: choice
+        default: aucune
+        options: [aucune, en, it, es, de]
+      etat:
+        description: Nouvel état de cette langue
+        type: choice
+        default: en ligne
+        options: [en ligne, hors ligne]
       apache:
         description: Installer la configuration Apache (selon .env.production)
         type: boolean
@@ -48,3 +58,6 @@ jobs:
       - name: Contenu
         if: startsWith(inputs.contenu, 'REMPLACER')
         run: ssh vps "sh '$DEPLOY_PATH/deploy/content.sh' --remplacer"
+      - name: Langue
+        if: inputs.langue != 'aucune'
+        run: ssh vps "sh '$DEPLOY_PATH/deploy/language.sh' '${{ inputs.langue }}' '${{ inputs.etat == 'en ligne' && 'validated' || 'machine' }}'"

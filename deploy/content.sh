@@ -8,18 +8,16 @@ compose="sh deploy/compose.sh"
 [ "$1" = "--si-vide" ] || [ "$1" = "--remplacer" ] || { echo "Usage : sh deploy/content.sh --si-vide | --remplacer"; exit 1; }
 
 $compose up -d --wait postgres
+# Table absente = base neuve. Toute autre erreur arrête le script.
+table="$($compose exec -T postgres psql -U pinkpawpal -tAc "select to_regclass('public.products') is not null")"
+count=0
+if [ "$table" = "t" ]; then count="$($compose exec -T postgres psql -U pinkpawpal -tAc 'select count(*) from products')"; fi
+if [ "$1" = "--si-vide" ] && [ "$count" != "0" ]; then exit 0; fi
+
+# Base vide : l’anglais est mis en ligne. Sinon, chaque langue garde son statut.
 en=keep
-if [ "$1" = "--si-vide" ]; then
-  # Table absente = base neuve. Toute autre erreur arrête le script.
-  table="$($compose exec -T postgres psql -U pinkpawpal -tAc "select to_regclass('public.products') is not null")"
-  count=0
-  if [ "$table" = "t" ]; then count="$($compose exec -T postgres psql -U pinkpawpal -tAc 'select count(*) from products')"; fi
-  [ "$count" = "0" ] || exit 0
-  en=validated
-  echo "Base vide : création du contenu (quelques minutes)"
-else
-  sh deploy/backup.sh
-fi
+if [ "$count" = "0" ]; then en=validated; echo "Base vide : création du contenu (quelques minutes)"; fi
+if [ "$1" = "--remplacer" ]; then sh deploy/backup.sh; fi
 
 $compose run --rm --no-deps -T app sh -ec "
   npx payload migrate
