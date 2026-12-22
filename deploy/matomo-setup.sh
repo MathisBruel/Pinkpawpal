@@ -1,5 +1,5 @@
 #!/bin/sh
-# À lancer une fois, après l’assistant d’installation de Matomo : HTTPS derrière Caddy,
+# À lancer une fois, après l’assistant d’installation de Matomo : HTTPS derrière le reverse proxy,
 # rapports calculés par la tâche horaire et non pendant la consultation.
 set -e
 cd "$(dirname "$0")/.."

@@ -16,8 +16,27 @@ function preferredLocale(header: string | null): string {
   return ranked.find((r) => (LOCALES as readonly string[]).includes(r.lang))?.lang ?? DEFAULT
 }
 
+const hosts = (list: string | undefined) => (list ?? '').split(',').map((h) => h.trim().toLowerCase()).filter(Boolean)
+
+/** Autres domaines de la marque (.env) : vers la même page, ou vers l’accueil d’une langue. */
+function otherDomainTarget(request: NextRequest): string | null {
+  const site = process.env.SITE_URL?.replace(/\/$/, '')
+  const host = (request.headers.get('x-forwarded-host') || request.headers.get('host') || '').split(':')[0].toLowerCase()
+  if (!site || !host || host === new URL(site).hostname) return null
+  if (hosts(process.env.SITE_ALIASES).includes(host)) return site + request.nextUrl.pathname + request.nextUrl.search
+  const locale = LOCALES.find((l) => hosts(process.env[`DOMAINS_${l.toUpperCase()}`]).includes(host))
+  return locale ? `${site}/${locale}/` : null
+}
+
+/** Fichiers (robots.txt, sitemaps, llms.txt, images…) : ni mot de passe, ni en-tête noindex. */
+const FILES = /^\/(favicon\.ico|robots\.txt|sitemap|llms)|\.[a-z0-9]+\/?$/
+
 export function proxy(request: NextRequest) {
   const { pathname } = request.nextUrl
+
+  const target = otherDomainTarget(request)
+  if (target) return NextResponse.redirect(target, 301)
+  if (FILES.test(pathname)) return NextResponse.next()
 
   // Préproduction : protégée par mot de passe (Basic Auth) si PREVIEW_PASSWORD est défini.
   const password = process.env.PREVIEW_PASSWORD
@@ -47,6 +66,6 @@ export function proxy(request: NextRequest) {
 }
 
 export const config = {
-  // Tout sauf le back-office, l’API, les fichiers Next.js et les fichiers statiques.
-  matcher: ['/((?!admin|api|_next|favicon.ico|robots.txt|sitemap|llms|.*\\.[a-z0-9]+$).*)'],
+  // Tout sauf le back-office, l’API et les fichiers Next.js.
+  matcher: ['/((?!admin|api|_next).*)'],
 }

@@ -124,7 +124,7 @@ src/
   lib/           URLs traduites (routes.ts), slugify
   migrations/    migrations de la base
   plugins/       règle d’accès « traducteur » appliquée à tous les champs
-deploy/          mise en production (démarrage, HTTPS, sauvegardes)
+deploy/          mise en production (démarrage, déploiement, sauvegardes)
 tests/           tests automatiques
 maquette/        copie de la maquette Claude Design (référence)
 ```
@@ -211,7 +211,7 @@ npx lighthouse@13 http://localhost:3100/fr/ --view   # avec « npx next start -p
 Matomo tourne sur le même serveur, sans cookie et sans bandeau (exemption CNIL). Un bouton
 « Refuser la mesure d’audience » s’affiche en bas de chaque page dès que Matomo est réglé.
 
-1. Ouvrir `https://<STATS_DOMAIN>` et suivre l’assistant (la base est déjà remplie). Créer le site
+1. Ouvrir `https://<domaine des statistiques>` et suivre l’assistant (la base est déjà remplie). Créer le site
    « PinkPawPal France » avec l’adresse publique et le fuseau Paris.
 2. Sur le serveur, une seule fois : `sh deploy/matomo-setup.sh`.
 3. Dans Matomo, Administration → Vie privée → Anonymiser les données : masquer **2 octets** de
@@ -236,7 +236,7 @@ Les requêtes Google et Bing se lisent dans Search Console et Bing Webmaster Too
 | --- | --- |
 | Code et traductions | Lint, types, tests unitaires, contrôle des 4 traductions |
 | Site | Base neuve, contenu réel avec images et prix fictifs, build, tests navigateur |
-| Image et installation complète | Construit l’image Docker, puis essaie toute l’installation : HTTPS, redirections, Matomo, sauvegarde, restauration, retour en arrière |
+| Image et installation complète | Construit l’image Docker, puis essaie toute l’installation : redirections, Matomo, sauvegarde, restauration, retour en arrière |
 | Déploiement | Sur `main` seulement, si tout est vert et si `DEPLOY_ENABLED` vaut `true` |
 
 La CI n’a ni la clé PrestaShop ni accès aux vraies données. Le déploiement sauvegarde d’abord, applique
@@ -252,15 +252,38 @@ Ils sont tous dans `.env.production`, sur le serveur, jamais dans le code ni dan
 | `SITE_DOMAIN` | Adresse officielle, unique : celle que Google indexe |
 | `SITE_ALIASES` | Variantes (`www.`…) redirigées (301) vers la même page |
 | `DOMAINS_FR`, `_EN`, `_IT`, `_ES`, `_DE` | Autres domaines redirigés (301) vers l’accueil de la langue |
-| `STATS_DOMAIN` | Matomo |
 
-Plusieurs domaines dans une liste : `DOMAINS_IT=pinkpawpal.it, www.pinkpawpal.it`.
+Plusieurs domaines dans une liste : `DOMAINS_IT=pinkpawpal.it, www.pinkpawpal.it`. Les redirections sont
+faites par le site : le reverse proxy lui envoie tous ces domaines.
+
+### Reverse proxy
+
+Géré à part sur le serveur, avec le HTTPS. Deux destinations, accessibles seulement en local :
+
+| Domaines | Destination |
+| --- | --- |
+| Site, alias et autres domaines | `http://127.0.0.1:3010` (`APP_PORT`) |
+| Statistiques | `http://127.0.0.1:3011` (`MATOMO_PORT`) |
+
+Il doit transmettre le domaine demandé (`Host`) et accepter les envois d’images. Exemple nginx :
+
+```nginx
+location / {
+    proxy_pass http://127.0.0.1:3010;
+    proxy_set_header Host $host;
+    proxy_set_header X-Forwarded-For $remote_addr;
+    proxy_set_header X-Forwarded-Proto $scheme;
+    client_max_body_size 25m;
+}
+```
+
+`X-Forwarded-For` doit être remplacé (`$remote_addr`), pas complété : Matomo s’en sert pour l’adresse IP.
 
 ### Première installation
 
-1. **Serveur** (Debian ou Ubuntu, 4 Go de mémoire conseillés, ports 80 et 443 libres) : installer Docker avec
+1. **Serveur** (Debian ou Ubuntu, 4 Go de mémoire conseillés) : installer Docker avec
    Compose, puis créer le dossier `/opt/pinkpawpal`, appartenant à un utilisateur du groupe `docker`.
-2. **DNS** : faire pointer tous les domaines vers le serveur.
+2. **DNS** : faire pointer tous les domaines vers le serveur, puis configurer le reverse proxy.
 3. **Réglages**, sur le poste local :
    ```bash
    # Domaines, mots de passe, clé PrestaShop : à remplir directement sur le serveur

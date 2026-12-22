@@ -2,32 +2,23 @@
 # Déployé par GitHub Actions. À la main sur le serveur : sh deploy/compose.sh <commande>
 name: pinkpawpal-prod
 
+# Le reverse proxy et le HTTPS sont gérés à part, sur le serveur : seuls le site et Matomo ont un port,
+# accessible uniquement depuis le serveur (127.0.0.1). Les bases n’en ont aucun.
 services:
-  caddy: # HTTPS automatique (Let’s Encrypt)
-    image: caddy:2-alpine
-    restart: unless-stopped
-    ports: ['${HTTP_PORT:-80}:80', '${HTTPS_PORT:-443}:443', '${HTTPS_PORT:-443}:443/udp']
-    environment:
-      SITE_DOMAIN: ${SITE_DOMAIN:?SITE_DOMAIN manquant}
-      STATS_DOMAIN: ${STATS_DOMAIN:?STATS_DOMAIN manquant}
-      # Domaines facultatifs : une adresse inutilisable remplace les listes vides.
-      SITE_ALIASES: ${SITE_ALIASES:-http://alias.invalid}
-      DOMAINS_FR: ${DOMAINS_FR:-http://fr.invalid}
-      DOMAINS_EN: ${DOMAINS_EN:-http://en.invalid}
-      DOMAINS_IT: ${DOMAINS_IT:-http://it.invalid}
-      DOMAINS_ES: ${DOMAINS_ES:-http://es.invalid}
-      DOMAINS_DE: ${DOMAINS_DE:-http://de.invalid}
-    volumes:
-      - ./deploy/caddy:/etc/caddy:ro
-      - caddy_data:/data
-      - caddy_config:/config
-
   app:
     image: ${APP_IMAGE:-pinkpawpal-site}
     restart: unless-stopped
+    ports: ['127.0.0.1:${APP_PORT:-3010}:3000']
     environment:
       DATABASE_URL: postgres://pinkpawpal:${POSTGRES_PASSWORD:?POSTGRES_PASSWORD manquant}@postgres:5432/pinkpawpal
-      SITE_URL: https://${SITE_DOMAIN}
+      SITE_URL: https://${SITE_DOMAIN:?SITE_DOMAIN manquant}
+      # Autres domaines : redirigés par le site lui-même (src/proxy.ts).
+      SITE_ALIASES: ${SITE_ALIASES:-}
+      DOMAINS_FR: ${DOMAINS_FR:-}
+      DOMAINS_EN: ${DOMAINS_EN:-}
+      DOMAINS_IT: ${DOMAINS_IT:-}
+      DOMAINS_ES: ${DOMAINS_ES:-}
+      DOMAINS_DE: ${DOMAINS_DE:-}
       PAYLOAD_SECRET: ${PAYLOAD_SECRET:?PAYLOAD_SECRET manquant}
       SITE_ENV: ${SITE_ENV:-staging}
       PREVIEW_USER: ${PREVIEW_USER:-preprod}
@@ -70,6 +61,7 @@ services:
   matomo:
     image: matomo:5-apache
     restart: unless-stopped
+    ports: ['127.0.0.1:${MATOMO_PORT:-3011}:80']
     environment: &matomo_env
       MATOMO_DATABASE_HOST: matomo-db
       MATOMO_DATABASE_ADAPTER: mysql
@@ -113,8 +105,6 @@ services:
       retries: 10
 
 volumes:
-  caddy_data:
-  caddy_config:
   pgdata:
   media:
   matomo:

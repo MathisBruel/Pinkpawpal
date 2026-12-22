@@ -1,2 +1,1 @@
 *.sh text eol=lf
-deploy/caddy/Caddyfile text eol=lf

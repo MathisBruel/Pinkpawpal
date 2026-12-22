@@ -28,7 +28,5 @@ if ! $start; then
   fi
   exit 1
 fi
-# Caddy ne relit pas seul un Caddyfile modifié.
-$compose exec -T caddy caddy reload --config /etc/caddy/Caddyfile
 docker image prune -af --filter "label=site=pinkpawpal" --filter "until=336h" >/dev/null
 echo "En service : $image"
