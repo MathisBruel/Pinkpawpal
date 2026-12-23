@@ -48,6 +48,14 @@ expect "italien hors ligne" "$(status -u preprod:essai $site/it/)" "404 "
 sh deploy/language.sh it validated
 expect "italien en ligne" "$(status -u preprod:essai $site/it/)" "200 "
 
+# Remplacer les textes doit marcher, et ne rien couper, quand des langues sont déjà en ligne.
+$compose run --rm --no-deps -T -e SEED_OFFLINE=true app sh -ec '
+  npm run seed
+  for l in en it es de; do npm run seed:translations -- --locale=$l --status=keep; done
+' > /dev/null
+sh deploy/language.sh toutes validated
+for l in en it es de; do expect "$l en ligne après remplacement" "$(status -u preprod:essai $site/$l/)" "200 "; done
+
 expect "contenu avant sauvegarde" "$(products)" "16"
 sh deploy/backup.sh
 saved="$(ls -d backups/20* | tail -n 1)"

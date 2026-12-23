@@ -61,7 +61,11 @@ check_cert() { # nom du certificat, domaines
   names="$(sudo openssl x509 -in "/etc/letsencrypt/live/$1/fullchain.pem" -noout -ext subjectAltName 2>/dev/null | tr ',' '\n' | tr -d ' ')"
   [ -n "$names" ] || { echo "Certificat « $1 » absent : le créer avec certbot (voir le README)."; exit 1; }
   for d in $2; do
-    printf '%s\n' "$names" | grep -qxF "DNS:$d" || echo "ATTENTION : le certificat « $1 » ne couvre pas $d"
+    printf '%s\n' "$names" | grep -qxF "DNS:$d" || {
+      echo "ATTENTION : le certificat « $1 » ne couvre pas $d"
+      # Adresse principale non couverte : souvent une erreur dans .env.production.
+      if [ "$d" = "$site" ] || [ "$d" = "$stats" ]; then echo "Vérifier SITE_DOMAIN et STATS_DOMAIN, puis le certificat. Rien n’a été changé."; exit 1; fi
+    }
   done
 }
 check_cert pinkpawpal "$site $aliases"

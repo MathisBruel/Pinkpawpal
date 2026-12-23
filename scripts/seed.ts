@@ -25,9 +25,14 @@ import {
   productFaqs,
 } from '@/seed/data/editorial'
 import { pages, type SeedLink } from '@/seed/data/pages'
+import { en } from '@/seed/data/i18n/en'
+import { it } from '@/seed/data/i18n/it'
+import { es } from '@/seed/data/i18n/es'
+import { de } from '@/seed/data/i18n/de'
 import { uiStringGroups } from '@/globals/UiStrings'
 
 const otherLocales: Exclude<Locale, 'fr'>[] = ['en', 'it', 'es', 'de']
+const translations = { en, it, es, de }
 
 /**
  * --only=pages,globals,faqs : ne réécrit que ces parties (les produits, problèmes et articles
@@ -195,8 +200,11 @@ async function main() {
       slug: p.fr.slug,
       translationStatus: 'validated',
     })
+    // Réécrire les tailles efface leurs libellés traduits, obligatoires pour une langue en ligne.
+    const saved = await loose().findByID({ collection: 'products', id, locale: 'fr', depth: 0, draft: true })
     for (const l of otherLocales) {
       await updateLocale('products', id, l, {
+        sizes: saved.sizes.map((s: { label: string }) => ({ ...s, label: translations[l].sizes[s.label] ?? s.label })),
         name: p.names[l],
         slug: p.slugs[l],
         buyPath: buyPaths[p.pbsId][l],

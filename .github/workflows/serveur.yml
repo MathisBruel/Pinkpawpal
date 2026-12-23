@@ -16,7 +16,7 @@ on:
         description: Changer l’état d’une langue
         type: choice
         default: aucune
-        options: [aucune, en, it, es, de]
+        options: [aucune, toutes, en, it, es, de]
       etat:
         description: Nouvel état de cette langue
         type: choice
